@@ -1,0 +1,5 @@
+mode,base_flags_each,exact_flags_each,identity_outputs,other_outputs,bit_mismatches,candidate_source_sha256
+O3,91,0,4448,6528,0,e018d6faa943afc7a21fe7b4f45990585eaf1876caf1ee4f5e8b0a94e0b0a246
+contract-off,90,0,4448,6528,0,e018d6faa943afc7a21fe7b4f45990585eaf1876caf1ee4f5e8b0a94e0b0a246
+asan,91,0,4448,6528,0,e018d6faa943afc7a21fe7b4f45990585eaf1876caf1ee4f5e8b0a94e0b0a246
+ubsan,91,0,4448,6528,0,e018d6faa943afc7a21fe7b4f45990585eaf1876caf1ee4f5e8b0a94e0b0a246

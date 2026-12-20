@@ -1,0 +1,54 @@
+name: Portable correctness
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        flags:
+          - -O0
+          - -O2
+          - -O3
+          - -Os
+          - -O1 -g -fsanitize=address -fno-omit-frame-pointer
+          - -O1 -g -fsanitize=undefined -fno-sanitize-recover=all
+    env:
+      CC: clang
+      CFLAGS: -std=c11 -Wall -Wextra -Wpedantic -Werror ${{ matrix.flags }}
+      ASAN_OPTIONS: halt_on_error=1:exitcode=86
+      UBSAN_OPTIONS: halt_on_error=1:exitcode=86
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make all test
+      - run: |
+          ./build/bench 128 2 3
+          ./build/cpu_bench 14 14 9 123 2 "$RUNNER_TEMP/check" --validate-only
+  python-and-analysis:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: make all CC=clang
+      - run: python3 -W error -m unittest discover -s tests
+      - run: |
+          for f in src/*.c bench/*.c tests/*.c; do
+            clang --analyze --analyzer-output text -Werror -Iinclude -std=c11 "$f" 2>&1 | tee "$RUNNER_TEMP/analysis"
+            if grep -Eq 'warning:|error:' "$RUNNER_TEMP/analysis"; then exit 1; fi
+          done
+        shell: bash
+  exact-circuit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 -B experiments/POP-002/run.py

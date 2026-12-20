@@ -1,0 +1,17 @@
+cff-version: "1.2.0"
+message: "If you use this software or its benchmark results, please cite ThinMatMul Lab and identify the revision you used."
+title: "ThinMatMul Lab"
+type: software
+authors:
+  - name: "ThinMatMul Lab contributors"
+repository-code: "https://github.com/filipecosta90/thinmatmul-lab"
+license: Apache-2.0
+abstract: >-
+  Independent numerical and performance experiments on thin matrix
+  multiplication. The lab tests a two-column circuit on CPU and studies
+  ordinary dense and quantized projections on Apple Silicon GPUs.
+keywords:
+  - matrix multiplication
+  - floating-point accuracy
+  - reproducible benchmarks
+  - Apple Silicon

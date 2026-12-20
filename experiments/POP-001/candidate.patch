@@ -1,0 +1,62 @@
+--- a/src/thinmatmul.c
++++ b/src/thinmatmul.c
+@@ -94,13 +94,13 @@
+  * M represented by two strided blocks: A, B^T, or A+B^T.
+  * Forward and transpose outputs are separate contiguous arrays. */
+ static void pair(size_t s,size_t stride,const float *A,const float *B,
+-                 const float *x,const float *y,float *f,float *t,float *cols) {
++                 const float *x,const float *y,double *f,double *t,double *cols) {
+     memset(t,0,s*sizeof(*t)); memset(cols,0,s*sizeof(*cols));
+     for(size_t i=0;i<s;i++){
+-        float row=0, sum=0;
++        double row=0, sum=0;
+         for(size_t j=0;j<s;j++){
+-            float v=(A?A[i*stride+j]:0)+(B?B[j*stride+i]:0);
+-            float p=v*(x[2*j]+y[2*i]);
++            double v=(A?(double)A[i*stride+j]:0)+(B?(double)B[j*stride+i]:0);
++            double p=v*((double)x[2*j]+y[2*i]);
+             row+=v; cols[j]+=v; sum+=p; t[j]+=p;
+         }
+         f[i]=sum-row*y[2*i];
+@@ -123,15 +123,35 @@
+        !separate(w,need,a,n*n*sizeof(float)) ||
+        !separate(w,need,x,2*n*sizeof(float)) ||
+        !separate(w,need,c,2*n*sizeof(float))) return -1;
+-    float *p=w,*q=p+s,*r=q+s,*t=r+s,*u=t+s,*v=u+s,*cols=v+s;
++    /* POP-001 test only. Bound stack for the registered fixture domain.
++     * Byte copies avoid type punning and require no double alignment. */
++    _Static_assert(sizeof(double)==2*sizeof(float), "scratch layout");
++    if(n>768) return -1;
++    double f[384],t[384],cols[384];
++    unsigned char *saved=(unsigned char *)w;
++    size_t width=s*sizeof(double);
+     for(size_t row=0;row<2;row++){
+         const float *A=a+row*s*n,*B=A+s;
+-        pair(s,n,A,NULL,x,x+2*s+1,p,q,cols);
+-        pair(s,n,NULL,B,x+1,x+2*s,r,t,cols);
+-        pair(s,n,A,B,x+1,x+2*s+1,u,v,cols);
++        pair(s,n,A,NULL,x,x+2*s+1,f,t,cols);
++        memcpy(saved,f,width);
++        memcpy(saved+width,t,width);
++        pair(s,n,NULL,B,x+1,x+2*s,f,t,cols);
++        memcpy(saved+2*width,f,width);
+         for(size_t i=0;i<s;i++){
+-            c[2*(row*s+i)]=p[i]+t[i];
+-            c[2*(row*s+i)+1]=(u[i]-r[i])+(v[i]-q[i]);
++            double p;
++            memcpy(&p,saved+i*sizeof(double),sizeof(p));
++            double first=p+t[i];
++            c[2*(row*s+i)]=first>FLT_MAX ? INFINITY :
++                             first < -FLT_MAX ? -INFINITY : (float)first;
++        }
++        pair(s,n,A,B,x+1,x+2*s+1,f,t,cols);
++        for(size_t i=0;i<s;i++){
++            double q,r;
++            memcpy(&q,saved+width+i*sizeof(double),sizeof(q));
++            memcpy(&r,saved+2*width+i*sizeof(double),sizeof(r));
++            double second=(f[i]-r)+(t[i]-q);
++            c[2*(row*s+i)+1]=second>FLT_MAX ? INFINITY :
++                               second < -FLT_MAX ? -INFINITY : (float)second;
+         }
+     }
+     return 0;

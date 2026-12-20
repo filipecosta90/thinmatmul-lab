@@ -1,0 +1,79 @@
+{
+  "phase-1": {
+    "bench/bench.c": "bd7953a2047c182c2c6ce8c67c67803bbd7d64768b8ee25190a68bfd9e26321b",
+    "include/thinmatmul.h": "3dc516d20cfea2a2c6228a177f89e61f74a1e324afc5dad0f46e91cd4e7b8f65",
+    "scripts/run-correctness.py": "b1881242e8064f63d701f3a4097da295d030543f8aa0b1540630a3c22a1157de",
+    "src/thinmatmul.c": "442f8a86e7521b26820e9170be1431aafef3038fb7f66bf6f40f2fd9231d98e8",
+    "tests/repro_paper2.c": "53b3c3ffe85ac10d6b192b51fe2f7c58fcdfafc7567c1279f4a8096055677b5b",
+    "tests/test.c": "17e1c6e89ac5c67e7c54d9f63275d905bcf7c30cb0d8fd585530ce1a3257b3c9",
+    "tests/test_allocation.c": "7610d3e47c844e699d3ea898194881d189eb28a2c941e54e622789db28de8807"
+  },
+  "phase-2": {
+    "bench/bench.c": "bd7953a2047c182c2c6ce8c67c67803bbd7d64768b8ee25190a68bfd9e26321b",
+    "bench/cpu_bench.c": "4ee38f004a3dddc93aa0ba6110f6ee37884bf64d416d5df355b003a02de9c58d",
+    "include/thinmatmul.h": "24f53d35cd1757e0ab1dd9de83cf7efa87d10ef5982da0167c86d421cc5784cb",
+    "scripts/run-cpu.py": "696485abc84374e20554d86bbbfb82422c34b5f1dde2e5e28cb51008751143c9",
+    "src/thinmatmul.c": "359c8c1be4d7dc8f898137034a613e2d8cbe64afce1ab1038cd1db900f92191c",
+    "tests/repro_paper2.c": "53b3c3ffe85ac10d6b192b51fe2f7c58fcdfafc7567c1279f4a8096055677b5b",
+    "tests/test.c": "3aaeb10e903ec18892c87491a8c882c19496a0b2d9d6bbfa57421cebb71ed132",
+    "tests/test_allocation.c": "95dd406d1c548e60b53b120d680422e2479f99e3aa99ada940f2a21756ae9a86"
+  },
+  "phase-3": {
+    "bench/mlx_baseline.py": "6f1185ce9fd487c99d2b439c957b10f109a14e049ca94b906110a7b980adc289",
+    "bench/mlx_oracle.c": "4c13f8d6f897bd979a63bc6a1613ff57be31abb1724942a9bd23403b424883fc"
+  },
+  "phase-4": {
+    "bench/bench.c": "bd7953a2047c182c2c6ce8c67c67803bbd7d64768b8ee25190a68bfd9e26321b",
+    "bench/cpu_bench.c": "f10b895450e8cfc3c9bbc89278edb4679a4f2dd584aadbd99a472f902298130f",
+    "include/thinmatmul.h": "f30240f01c910ab303597fbca619a255c613a29ebd84336f152645635b87674f",
+    "scripts/analyze-cpu.py": "616fab2a10c6d41619069b8e20a6d8baf596798c150e9b617f416c6fba910e4d",
+    "scripts/run-candidate.py": "80ae85371b0bb70ce63c714993094cf50af2d855c5e61dc20ce4fc2326f71f60",
+    "src/thinmatmul.c": "b829114aed020d641058c87ed7958cccb078358db54a07ee2914fe3804a924a6",
+    "tests/repro_packed.c": "aef29b780d79130a5c9b5097f6dc8c5dde58ce990ceafab66a94b1cb816ba065",
+    "tests/repro_paper2.c": "53b3c3ffe85ac10d6b192b51fe2f7c58fcdfafc7567c1279f4a8096055677b5b",
+    "tests/test.c": "e7d421fc0f88bf2837b9995fae3353c40894ce635192ad051ca5d7bb376f8b20",
+    "tests/test_allocation.c": "e0abff6520b285b9ffdd34975cd741314c58f64a8048fbe99dea709e2dc9c717"
+  },
+  "phase-5": {
+    "bench/bench.c": "bd7953a2047c182c2c6ce8c67c67803bbd7d64768b8ee25190a68bfd9e26321b",
+    "bench/cpu_bench.c": "f10b895450e8cfc3c9bbc89278edb4679a4f2dd584aadbd99a472f902298130f",
+    "bench/mlx_baseline.py": "6f1185ce9fd487c99d2b439c957b10f109a14e049ca94b906110a7b980adc289",
+    "bench/mlx_oracle.c": "4c13f8d6f897bd979a63bc6a1613ff57be31abb1724942a9bd23403b424883fc",
+    "include/thinmatmul.h": "f30240f01c910ab303597fbca619a255c613a29ebd84336f152645635b87674f",
+    "scripts/analyze-cpu.py": "616fab2a10c6d41619069b8e20a6d8baf596798c150e9b617f416c6fba910e4d",
+    "scripts/analyze-replication.py": "2b37adfb176c642c51139d4222bd66e8519d1bdea0b008f1fb91b09ac23030fc",
+    "scripts/run-candidate.py": "80ae85371b0bb70ce63c714993094cf50af2d855c5e61dc20ce4fc2326f71f60",
+    "scripts/run-correctness.py": "006fbb0c0873e34ef6deb425529e52064fa62907b6b91e06a8075bdca8f6d52b",
+    "scripts/run-cpu.py": "2f9322ee57a1f60261909f19ac01ce170248144bf732528ec62ff1f7da96907e",
+    "scripts/run-mlx-checks.py": "85a25742d31b3f4469158e62bf99918914b8b5880d24c435af6bf23c2a7760f8",
+    "scripts/run-replication.py": "4b3c8f0145f1857d04182b200cb6a7b89d5fbed71142c40fe5e5b2c8b44dfd1d",
+    "src/thinmatmul.c": "b829114aed020d641058c87ed7958cccb078358db54a07ee2914fe3804a924a6",
+    "tests/repro_packed.c": "aef29b780d79130a5c9b5097f6dc8c5dde58ce990ceafab66a94b1cb816ba065",
+    "tests/repro_paper2.c": "53b3c3ffe85ac10d6b192b51fe2f7c58fcdfafc7567c1279f4a8096055677b5b",
+    "tests/test.c": "e7d421fc0f88bf2837b9995fae3353c40894ce635192ad051ca5d7bb376f8b20",
+    "tests/test_allocation.c": "e0abff6520b285b9ffdd34975cd741314c58f64a8048fbe99dea709e2dc9c717",
+    "tests/test_mlx_baseline.py": "5d73ec27968873200297615f9f5f2c157196676adcea50949060e5dea1745c4a",
+    "tests/test_replication.py": "708accb94795653483ca1d8dee022fed35df97d8229c307a57106a600c7d651f"
+  },
+  "phase-6": {
+    "bench/bench.c": "bd7953a2047c182c2c6ce8c67c67803bbd7d64768b8ee25190a68bfd9e26321b",
+    "bench/cpu_bench.c": "f10b895450e8cfc3c9bbc89278edb4679a4f2dd584aadbd99a472f902298130f",
+    "bench/mlx_baseline.py": "6f1185ce9fd487c99d2b439c957b10f109a14e049ca94b906110a7b980adc289",
+    "bench/mlx_oracle.c": "4c13f8d6f897bd979a63bc6a1613ff57be31abb1724942a9bd23403b424883fc",
+    "include/thinmatmul.h": "f30240f01c910ab303597fbca619a255c613a29ebd84336f152645635b87674f",
+    "scripts/analyze-cpu.py": "616fab2a10c6d41619069b8e20a6d8baf596798c150e9b617f416c6fba910e4d",
+    "scripts/analyze-replication.py": "eb04b0863690d671c4e9647b45986de6422ee3b099f91a92fd8efd43f899e47b",
+    "scripts/run-candidate.py": "80ae85371b0bb70ce63c714993094cf50af2d855c5e61dc20ce4fc2326f71f60",
+    "scripts/run-correctness.py": "006fbb0c0873e34ef6deb425529e52064fa62907b6b91e06a8075bdca8f6d52b",
+    "scripts/run-cpu.py": "2f9322ee57a1f60261909f19ac01ce170248144bf732528ec62ff1f7da96907e",
+    "scripts/run-mlx-checks.py": "85a25742d31b3f4469158e62bf99918914b8b5880d24c435af6bf23c2a7760f8",
+    "scripts/run-replication.py": "4b3c8f0145f1857d04182b200cb6a7b89d5fbed71142c40fe5e5b2c8b44dfd1d",
+    "src/thinmatmul.c": "b829114aed020d641058c87ed7958cccb078358db54a07ee2914fe3804a924a6",
+    "tests/repro_packed.c": "aef29b780d79130a5c9b5097f6dc8c5dde58ce990ceafab66a94b1cb816ba065",
+    "tests/repro_paper2.c": "53b3c3ffe85ac10d6b192b51fe2f7c58fcdfafc7567c1279f4a8096055677b5b",
+    "tests/test.c": "e7d421fc0f88bf2837b9995fae3353c40894ce635192ad051ca5d7bb376f8b20",
+    "tests/test_allocation.c": "e0abff6520b285b9ffdd34975cd741314c58f64a8048fbe99dea709e2dc9c717",
+    "tests/test_mlx_baseline.py": "5d73ec27968873200297615f9f5f2c157196676adcea50949060e5dea1745c4a",
+    "tests/test_replication.py": "18593f9f863a375c89739552af2adc4b07a7cf7ec56842189473c464496ca20e"
+  }
+}

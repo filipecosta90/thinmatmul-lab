@@ -1,0 +1,10 @@
+{
+  "sha256": {
+    "bench/mlx_baseline.py": "8f0bf927053b4ba2cd8acf483418e3a337b88cabd35c95b524814eda47de529f",
+    "bench/mlx_oracle.c": "7fe9817ed32dd082050a1725de55ed6c4c91fbeacdd7e7c03c8bb20e998c43d9",
+    "experiments/POP-003/int4_probe.py": "d28697fd1a12862790e3a7b5dd0b09b9a3cd9231af3459e90d3faa713edcfbc0",
+    "experiments/POP-003/metal_fp32.py": "bf7b98f71658106cccafca486f06326373aa1876e44bec0990045eb232d5f810",
+    "experiments/POP-003/run.py": "e8f7347dd8dbe6c3c3276bf2c1dbb2b087efcf8fec13fcc8127d848c867fe02f",
+    "experiments/POP-003/summarize.py": "d041f5bbc89205f98043c16139f1eb0fb413ee678e3ab717bd323eb98b917c0d"
+  }
+}

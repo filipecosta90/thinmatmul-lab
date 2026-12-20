@@ -1,0 +1,9 @@
+mode,variant,paper2_flags,scratch_flags,identity_mismatches_0_30,first_mismatch_0_60,source_sha256
+O3,base,91,91,15,24,ecb1eee49dc604777098bd06bd8105056eddc6e8cdf5a78c74eadeec37abf1c9
+O3,wide,0,0,0,53,6d93b1963161de9a20a4e5bdaa62ad66e5474ecec71449edee95300cee28d5d1
+contract-off,base,90,90,15,24,ecb1eee49dc604777098bd06bd8105056eddc6e8cdf5a78c74eadeec37abf1c9
+contract-off,wide,0,0,0,53,6d93b1963161de9a20a4e5bdaa62ad66e5474ecec71449edee95300cee28d5d1
+asan,base,91,91,15,24,ecb1eee49dc604777098bd06bd8105056eddc6e8cdf5a78c74eadeec37abf1c9
+asan,wide,0,0,0,53,6d93b1963161de9a20a4e5bdaa62ad66e5474ecec71449edee95300cee28d5d1
+ubsan,base,91,91,15,24,ecb1eee49dc604777098bd06bd8105056eddc6e8cdf5a78c74eadeec37abf1c9
+ubsan,wide,0,0,0,53,6d93b1963161de9a20a4e5bdaa62ad66e5474ecec71449edee95300cee28d5d1
