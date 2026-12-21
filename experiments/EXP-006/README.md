@@ -6,6 +6,19 @@ the SME2 path before touching the output, and preserves NumPy's Accelerate
 behavior. A successful M1 run tests fallback. Measuring the mixed kernel
 requires a Mac that enters the optimized path.
 
+## M1 fallback passed
+
+The [full M1 report](m1.json) covers commit `60b701a` on macOS 27.
+All 120 eligible shapes fell back without entering SME2. The exact and
+canary checks passed, both builds passed the selected NumPy tests, and
+the floating-point outputs matched byte for byte. The timing differences
+measure fallback only and cannot establish a mixed-kernel speedup.
+
+The first stock build could not find `<atomic>`. For this run, we added
+`CPLUS_INCLUDE_PATH=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1`
+to the runner's `env -i` invocation for all three builds. The NumPy patch
+and validation checks were unchanged.
+
 ## Run on a Mac
 
 From the checkout root, with a native arm64 terminal, macOS 15 or newer and

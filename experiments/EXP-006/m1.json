@@ -1,0 +1,17 @@
+{
+  "experiment": "EXP-006",
+  "cpu_family": "M1",
+  "macos_major": 27,
+  "sme2_reported": false,
+  "eligible_checked": 120,
+  "streaming_entries": 0,
+  "mixed_products": 0,
+  "exact_and_canary_checks": "pass",
+  "stock_and_candidate_pytest": "pass",
+  "float_output_bytes_match": true,
+  "reused_768_latency_change_pct": {
+    "fp32": -2.89,
+    "fp64_control": 0.9
+  },
+  "paired_repetitions": 8
+}

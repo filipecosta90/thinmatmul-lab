@@ -12,7 +12,7 @@ Phase 6 audited the records and repeated correctness checks.
 | [EXP-003](EXP-003/README.md) | Can MLX supply a GPU baseline? | PARK | Native Metal probe also found zero accessible devices |
 | [EXP-004](EXP-004/README.md) | Does four-row NEON packing make the circuit competitive? | REJECT competitive claim | Matched paired control and replication. Mechanism unconfirmed |
 | [EXP-005](EXP-005/README.md) | Does the CPU loss persist across processes and seeds? | Loss reproduced | Independent raw-data analysis and cycle resampling |
-| [EXP-006](EXP-006/README.md) | Does the two-row NumPy prototype fall back safely on M1? | Pending independent hardware check | C sentinel and analytical oracle, instrumented NumPy and exact integer dots |
+| [EXP-006](EXP-006/README.md) | Does the two-row NumPy prototype fall back safely on M1? | [M1 fallback passed on all 120 shapes](EXP-006/m1.json) | C sentinel and analytical oracle, instrumented NumPy and exact integer dots |
 | [POP-001](POP-001/README.md) | Can a change to the unpacked circuit pass both numerical gates? | Passed registered fixtures, failed at exponent 53 | Oracle suite and analytical identity |
 | [POP-002](POP-002/README.md) | Can exact shared products survive the full binary32 exponent range? | Passed tested cases | FP64 suite, analytical identity and independent integer dots |
 | [POP-003](POP-003/README.md) | Can small dense FP32 GPU projections retain low bits? | Passed with TF32 disabled and with the selected kernel | Compensated FP64 and exact single-product probes |
