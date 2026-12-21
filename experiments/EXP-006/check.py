@@ -3,6 +3,7 @@ import hashlib
 import json
 import os
 import platform
+import re
 import subprocess
 import sys
 import time
@@ -21,7 +22,7 @@ def load(label):
     return np
 
 
-def exercise(np):
+def exercise(np, *, trace=False):
     rng = np.random.default_rng(952701)
     digest = hashlib.sha256()
     for k in range(256, 2049, 256):
@@ -32,10 +33,14 @@ def exercise(np):
             ref = np.einsum("ij,kj->ik", x.astype("i8"), w.astype("i8"), optimize=False)
             buf = np.full(2 * n + 2, -133, dtype="f")
             out = buf[1:-1].reshape(2, n)
+            if trace:
+                os.write(2, f"CASE_{k}_{n}\n".encode())
             assert np.matmul(x, w.T, out=out) is out
             assert np.array_equal(ref, out)
             assert buf[0] == buf[-1] == -133
             digest.update(out.tobytes())
+    if trace:
+        os.write(2, b"CASE_excluded\n")
     for m, n, k in [(1, 768, 768), (3, 768, 768), (2, 640, 640), (2, 704, 768)]:
         x = np.ones((m, k), "f")
         w = np.ones((n, k), "f")
@@ -63,7 +68,27 @@ def measure(np):
     return result
 
 
-def child(label, task):
+def verify_trace(lines, available, selected):
+    assert (available, selected) in ((0, 0), (1, 0), (1, 120))
+    expected = []
+    for k in range(256, 2049, 256):
+        for n in range(256, 2049, 128):
+            expected.extend([f"CASE_{k}_{n}".encode(), b"CHECK_guard"])
+            if available:
+                expected.append(b"CHECK_enter")
+            if selected:
+                expected.append(b"CHECK_neon")
+    expected.append(b"CASE_excluded")
+    assert [v for v in lines if v.startswith((b"CASE_", b"CHECK_"))] == expected
+    return lines.count(b"CHECK_guard")
+
+
+def family(brand):
+    match = re.fullmatch(r"Apple (M[1-6])(?: Pro| Max| Ultra)?", brand)
+    return match[1] if match else "other_arm64"
+
+
+def child(label, task, *args):
     np = load(label)
     if task == "tests":
         import pytest
@@ -73,12 +98,34 @@ def child(label, task):
             "numpy._core.tests.test_ufunc", "-k", "matmul or matvec or vecmat",
             "-q", "-p", "no:cacheprovider", "--maxfail=1",
         ]))
-    print(json.dumps(exercise(np) if task == "check" else measure(np)))
+    if task == "check":
+        result = exercise(np, trace=(label == "observer"))
+    elif task == "operator":
+        for dtype in ("f", "d"):
+            x = np.ones((2, 768), dtype)
+            w = np.ones((768, 768), dtype)
+            os.write(2, f"CASE_{dtype}\n".encode())
+            assert np.all(x @ w.T == 768)
+        result = True
+    elif task == "regression":
+        import regression
+
+        selected = int(Path("native.txt").read_text().split()[1])
+        result = regression.run(np, ordered=(label == "candidate" and selected == 120))
+    elif task == "replicate":
+        import replicate
+
+        result = replicate.sample(np, int(args[0]))
+    elif task == "measure":
+        result = measure(np)
+    else:
+        raise ValueError("Unknown task")
+    print(json.dumps(result))
 
 
-def invoke(label, task):
+def invoke(label, task, *args):
     run = subprocess.run(
-        [sys.executable, "-I", "-B", __file__, label, task],
+        [sys.executable, "-I", "-B", __file__, label, task, *map(str, args)],
         check=True, capture_output=True, timeout=300, stdin=subprocess.DEVNULL,
     )
     if task == "tests":
@@ -91,19 +138,31 @@ def validate():
     brand = subprocess.check_output(
         ["/usr/sbin/sysctl", "-n", "machdep.cpu.brand_string"], text=True
     ).strip()
-    is_m1 = brand in {"Apple M1", "Apple M1 Pro", "Apple M1 Max", "Apple M1 Ultra"}
-    if is_m1:
+    cpu = family(brand)
+    extended = os.environ.get("EXP006_REPLICATE") == "1"
+    if extended:
+        assert (available, selected) == (1, 120)
+    if cpu == "M1":
         assert (available, selected) == (0, 0)
     assert platform.machine() == "arm64"
     for name in ("NPY_ENABLE_CPU_FEATURES", "NPY_DISABLE_CPU_FEATURES"):
         assert name not in os.environ
-    stock, _ = invoke("stock", "check")
-    trial, _ = invoke("candidate", "check")
+    stock, stock_lines = invoke("stock", "check")
+    trial, trial_lines = invoke("candidate", "check")
+    assert not any(line.startswith(b"CHECK_") for line in stock_lines + trial_lines)
     observer, lines = invoke("observer", "check")
     assert stock == trial == observer
-    assert lines.count(b"CHECK_guard") == 120
-    assert lines.count(b"CHECK_enter") == 120 * available
-    assert lines.count(b"CHECK_neon") == selected
+    dispatch_checks = verify_trace(lines, available, selected)
+    _, operator = invoke("observer", "operator")
+    expected = [b"CASE_f", b"CHECK_guard"]
+    if available:
+        expected.append(b"CHECK_enter")
+    if selected:
+        expected.append(b"CHECK_neon")
+    expected.append(b"CASE_d")
+    assert [v for v in operator if v.startswith((b"CASE_", b"CHECK_"))] == expected
+    cases, _ = invoke("stock", "regression")
+    assert cases > 0 and cases == invoke("candidate", "regression")[0]
     for label in ("stock", "candidate"):
         invoke(label, "tests")
     timings = {"f": [], "d": []}
@@ -118,11 +177,15 @@ def validate():
         for dtype in timings:
             timings[dtype].append(100 * (b[dtype] / a[dtype] - 1))
     # Float agreement on other hardware is evidence, not a universal contract.
-    if not available:
+    if not selected:
         assert matching
-    print(json.dumps({
+    report = {
+        "schema_version": 2,
+        "numpy_tested": True,
+        "dispatch_checks": dispatch_checks,
+        "regression_cases": cases,
         "experiment": "EXP-006",
-        "cpu_family": "M1" if is_m1 else "other_arm64",
+        "cpu_family": cpu,
         "macos_major": int(platform.mac_ver()[0].split(".")[0]),
         "sme2_reported": bool(available),
         "eligible_checked": 120,
@@ -136,12 +199,18 @@ def validate():
             "fp64_control": round(median(timings["d"]), 2),
         },
         "paired_repetitions": 8,
-    }, indent=2))
+    }
+    if extended:
+        import replicate
+
+        report["replication"] = replicate.collect(invoke)
+    print(json.dumps(report, indent=2, allow_nan=False))
 
 
 if __name__ == "__main__":
     if not __debug__ or not sys.flags.isolated:
         raise SystemExit("Use isolated Python with assertions enabled")
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
     if len(sys.argv) == 1:
         validate()
     else:

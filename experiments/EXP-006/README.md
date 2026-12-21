@@ -1,10 +1,11 @@
 # EXP-006 · Two-row FP32 matrix multiplication on Apple Silicon
 
 **Experimental, off by default.** This is a hardware replication study.
-The immediate question on an M1 is whether the extension loads, declines
-the SME2 path before touching the output, and preserves NumPy's Accelerate
-behavior. A successful M1 run tests fallback. Measuring the mixed kernel
-requires a Mac that enters the optimized path.
+The [M1 report](m1.json) tests fallback. On one [M6](m6.json) the mixed
+kernel ran for all 120 eligible shapes. At K = N = 768 the median paired
+FP32 latency savings were 26.0% with reused inputs and 21.6% with rotating
+inputs. **M4 and M5 remain untested.** See the [independent replication
+guide](REPLICATION.md) for the controls, negative results and instructions.
 
 ## M1 fallback passed
 
@@ -17,7 +18,12 @@ measure fallback only and cannot establish a mixed-kernel speedup.
 The first stock build could not find `<atomic>`. For this run, we added
 `CPLUS_INCLUDE_PATH=/Library/Developer/CommandLineTools/SDKs/MacOSX.sdk/usr/include/c++/v1`
 to the runner's `env -i` invocation for all three builds. The NumPy patch
-and validation checks were unchanged.
+and validation checks were unchanged. The current runner probes C++17
+header support in the isolated environment, retries with the active SDK
+and adds its C++ include directory only if needed. No manual edit is
+required. The [M1 CI check](../../.github/workflows/exp-006.yml) requires
+a full report, an identified M1, zero SME2 entries, complete regression
+coverage and matching outputs. Timings do not gate CI.
 
 ## Run on a Mac
 
@@ -32,7 +38,8 @@ With native CPython 3.13 available as `python3.13` on PATH, this runs the
 full comparison. Otherwise it runs only the offline C test. To explicitly
 select a mode, add `--native` or `--numpy`. The latter requires CPython
 3.13 and fails if it is missing. Update the developer tools if the SDK
-lacks the SME headers. No GPU, account, model, sudo or system Python
+lacks the SME headers. Use `--replicate` for the extended study on
+a machine that selects the mixed kernel. No GPU, account, model, sudo or system Python
 changes are needed.
 
 Full validation downloads hash-locked build and test wheels from PyPI and
@@ -61,6 +68,14 @@ redirect stdout to a fresh file outside the checkout.
    ufunc tests. Four rejected shapes exercise fallback. Random FP32 and
    FP64 outputs are compared across stock and trial.
 
+The current full run checks the marker sequence for **each** shape and
+tests FP32 and FP64 `@` separately at the timing size. It also runs
+[647 regression cases](regression.py) on each of stock and trial. These
+cover cancellation, fused operations, underflow, nonfinite and extreme
+values, overlapping outputs, strides and excluded shapes. Sparse probes
+check the mixed kernel's expected accumulation order and allow alternate
+BLAS rounding on fallback. The original M1 report predates these checks.
+
 On an M1 the full report should show `sme2_reported: false`,
 `streaming_entries: 0`, `mixed_products: 0`, 120 eligible shapes and
 passing correctness checks. Native-only output explicitly records
@@ -83,7 +98,7 @@ additional worker or heap packing buffer is introduced. CPU feature
 overrides, nondefault floating-point controls and BLAS exception reporting
 can bypass the path. The runner clears inherited environment overrides.
 
-Timings are exploratory. Each of eight fresh, alternating order pairs
+The short timing test is exploratory. Each of eight fresh, alternating order pairs
 compares 512 individual products per dtype with warmed 768-square weights.
 The reported value is the median paired change in latency, with positive
 numbers meaning slower. The FP64 control cannot take this path. This short

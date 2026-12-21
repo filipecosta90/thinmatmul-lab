@@ -3,8 +3,8 @@
 set -eu
 umask 077
 case "${1-}" in
-    ""|--native|--numpy) ;;
-    *) echo "Usage: bash run.sh [--native|--numpy]" >&2; exit 2 ;;
+    ""|--native|--numpy|--replicate) ;;
+    *) echo "Usage: bash run.sh [--native|--numpy|--replicate]" >&2; exit 2 ;;
 esac
 test "$#" -le 1 || exit 2
 if [[ $(/usr/bin/uname -sm) != "Darwin arm64" ]]; then
@@ -17,6 +17,11 @@ if ! /usr/bin/xcode-select -p >/dev/null 2>&1; then
 fi
 packet=$(cd -P -- "$(dirname -- "$0")" && pwd -P)
 mode=${1-}
+replicate=0
+if [[ $mode == --replicate ]]; then
+    mode=--numpy
+    replicate=1
+fi
 python313=$(type -P python3.13 || true)
 if [[ $mode == --numpy && -z $python313 ]]; then
     echo "Full validation needs native CPython 3.13 on PATH." >&2
@@ -40,7 +45,7 @@ cleanup() {
 trap cleanup EXIT
 mkdir "$work/home" "$work/tmp"
 if ! /usr/bin/env -i PATH=/usr/bin:/bin:/usr/sbin:/sbin HOME="$work/home" \
-    TMPDIR="$work/tmp" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
+    TMPDIR="$work/tmp" EXP006_REPLICATE="$replicate" GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null \
     GIT_TERMINAL_PROMPT=0 PIP_CONFIG_FILE=/dev/null PYTEST_DISABLE_PLUGIN_AUTOLOAD=1 \
     /bin/bash "$packet/validate.sh" "$work" "$python313" "$mode" \
     3>&2 4>&1 >"$work/detail.log" 2>&1; then

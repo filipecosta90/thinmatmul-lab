@@ -8,6 +8,10 @@ cd "$1"
 echo "Checking native CPU dispatch and 120 shapes with Accelerate..." >&3
 . "$packet/native.sh"
 read -r available selected <native.txt
+if [[ ${EXP006_REPLICATE:-0} == 1 && "$available $selected" != "1 120" ]]; then
+    echo "--replicate requires the mixed path on all 120 shapes. Use --numpy to check fallback." >&3
+    exit 1
+fi
 if [[ $3 == --native ]]; then
     case "$available $selected" in
         "0 0"|"1 0"|"1 120") ;;
@@ -16,6 +20,11 @@ if [[ $3 == --native ]]; then
     printf '{"experiment":"EXP-006","scope":"native-only","sme2":%s,"eligible_checked":120,"mixed_products":%s,"numpy_tested":false}\n' \
         "$available" "$selected" >&4
     exit 0
+fi
+. "$packet/sdk.sh"
+if ! configure_cpp; then
+    echo "Cannot compile <atomic> with the active macOS SDK. Check the Apple developer tools." >&3
+    exit 1
 fi
 echo "Preparing isolated CPython 3.13 and hash-locked build tools..." >&3
 "$2" -I -B -c 'import platform,sys; assert sys.version_info[:2] == (3, 13) and platform.machine()=="arm64" and platform.python_implementation()=="CPython"'

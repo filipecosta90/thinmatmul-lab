@@ -1,0 +1,824 @@
+{
+  "schema_version": 2,
+  "numpy_tested": true,
+  "dispatch_checks": 120,
+  "regression_cases": 647,
+  "experiment": "EXP-006",
+  "cpu_family": "M6",
+  "macos_major": 27,
+  "sme2_reported": true,
+  "eligible_checked": 120,
+  "streaming_entries": 120,
+  "mixed_products": 120,
+  "exact_and_canary_checks": "pass",
+  "stock_and_candidate_pytest": "pass",
+  "float_output_bytes_match": true,
+  "reused_768_latency_change_pct": {
+    "fp32": -25.81,
+    "fp64_control": -0.06
+  },
+  "paired_repetitions": 8,
+  "replication": {
+    "paired_repetitions": 12,
+    "preflight_pairs_matching_bytes": {
+      "fp32_reused": 12,
+      "fp32_rotating": 12,
+      "fp64_reused": 12,
+      "fp64_rotating": 12
+    },
+    "case_order": [
+      [
+        "fp32_reused",
+        "fp32_rotating",
+        "fp64_reused",
+        "fp64_rotating"
+      ],
+      [
+        "fp32_reused",
+        "fp32_rotating",
+        "fp64_reused",
+        "fp64_rotating"
+      ],
+      [
+        "fp32_rotating",
+        "fp64_reused",
+        "fp64_rotating",
+        "fp32_reused"
+      ],
+      [
+        "fp32_rotating",
+        "fp64_reused",
+        "fp64_rotating",
+        "fp32_reused"
+      ],
+      [
+        "fp64_reused",
+        "fp64_rotating",
+        "fp32_reused",
+        "fp32_rotating"
+      ],
+      [
+        "fp64_reused",
+        "fp64_rotating",
+        "fp32_reused",
+        "fp32_rotating"
+      ],
+      [
+        "fp64_rotating",
+        "fp32_reused",
+        "fp32_rotating",
+        "fp64_reused"
+      ],
+      [
+        "fp64_rotating",
+        "fp32_reused",
+        "fp32_rotating",
+        "fp64_reused"
+      ],
+      [
+        "fp32_reused",
+        "fp32_rotating",
+        "fp64_reused",
+        "fp64_rotating"
+      ],
+      [
+        "fp32_reused",
+        "fp32_rotating",
+        "fp64_reused",
+        "fp64_rotating"
+      ],
+      [
+        "fp32_rotating",
+        "fp64_reused",
+        "fp64_rotating",
+        "fp32_reused"
+      ],
+      [
+        "fp32_rotating",
+        "fp64_reused",
+        "fp64_rotating",
+        "fp32_reused"
+      ]
+    ],
+    "summary": {
+      "fp32_reused": {
+        "stock_noise_pct": 0.1,
+        "median_saved_pct": 26.002,
+        "median_wins": 12,
+        "stock_us": 42.229,
+        "trial_us": 31.167,
+        "median_clears_floor": true,
+        "p95_saved_pct": 18.382,
+        "p95_wins": 12,
+        "p95_losses_over_2pct": 0,
+        "cpu_saved_pct": 23.132,
+        "cpu_wins": 12
+      },
+      "fp32_rotating": {
+        "stock_noise_pct": 0.689,
+        "median_saved_pct": 21.645,
+        "median_wins": 12,
+        "stock_us": 48.583,
+        "trial_us": 38.062,
+        "median_clears_floor": true,
+        "p95_saved_pct": 24.049,
+        "p95_wins": 12,
+        "p95_losses_over_2pct": 0,
+        "cpu_saved_pct": 23.232,
+        "cpu_wins": 12
+      },
+      "fp64_reused": {
+        "stock_noise_pct": 0.176,
+        "median_saved_pct": -0.058,
+        "median_wins": 4,
+        "stock_us": 71.645,
+        "trial_us": 71.667,
+        "median_clears_floor": false,
+        "p95_saved_pct": -0.085,
+        "p95_wins": 4,
+        "p95_losses_over_2pct": 0,
+        "cpu_saved_pct": 0.026,
+        "cpu_wins": 7
+      },
+      "fp64_rotating": {
+        "stock_noise_pct": 1.961,
+        "median_saved_pct": -0.186,
+        "median_wins": 5,
+        "stock_us": 89.521,
+        "trial_us": 89.438,
+        "median_clears_floor": false,
+        "p95_saved_pct": -0.004,
+        "p95_wins": 6,
+        "p95_losses_over_2pct": 1,
+        "cpu_saved_pct": -0.161,
+        "cpu_wins": 4
+      }
+    },
+    "stock_calibration": [
+      {
+        "fp32_reused": {
+          "median_ns": 42083.0,
+          "p95_ns": 42959,
+          "cpu_ns": 42314.453125
+        },
+        "fp32_rotating": {
+          "median_ns": 48500.0,
+          "p95_ns": 53291,
+          "cpu_ns": 49274.4140625
+        },
+        "fp64_reused": {
+          "median_ns": 71625.0,
+          "p95_ns": 74042,
+          "cpu_ns": 71956.0546875
+        },
+        "fp64_rotating": {
+          "median_ns": 89792.0,
+          "p95_ns": 100792,
+          "cpu_ns": 91368.1640625
+        }
+      },
+      {
+        "fp32_reused": {
+          "median_ns": 42083.0,
+          "p95_ns": 42917,
+          "cpu_ns": 42289.0625
+        },
+        "fp32_rotating": {
+          "median_ns": 48834.0,
+          "p95_ns": 52833,
+          "cpu_ns": 49503.90625
+        },
+        "fp64_reused": {
+          "median_ns": 71667.0,
+          "p95_ns": 74333,
+          "cpu_ns": 72198.2421875
+        },
+        "fp64_rotating": {
+          "median_ns": 89250.0,
+          "p95_ns": 99250,
+          "cpu_ns": 90541.015625
+        }
+      },
+      {
+        "fp32_reused": {
+          "median_ns": 42084.0,
+          "p95_ns": 44750,
+          "cpu_ns": 42529.296875
+        },
+        "fp32_rotating": {
+          "median_ns": 48542.0,
+          "p95_ns": 52959,
+          "cpu_ns": 49267.578125
+        },
+        "fp64_reused": {
+          "median_ns": 71667.0,
+          "p95_ns": 74250,
+          "cpu_ns": 72142.578125
+        },
+        "fp64_rotating": {
+          "median_ns": 91000.0,
+          "p95_ns": 104458,
+          "cpu_ns": 93410.15625
+        }
+      },
+      {
+        "fp32_reused": {
+          "median_ns": 42042.0,
+          "p95_ns": 42417,
+          "cpu_ns": 42065.4296875
+        },
+        "fp32_rotating": {
+          "median_ns": 48542.0,
+          "p95_ns": 52750,
+          "cpu_ns": 49195.3125
+        },
+        "fp64_reused": {
+          "median_ns": 71709.0,
+          "p95_ns": 74209,
+          "cpu_ns": 72167.96875
+        },
+        "fp64_rotating": {
+          "median_ns": 90958.5,
+          "p95_ns": 101833,
+          "cpu_ns": 93231.4453125
+        }
+      },
+      {
+        "fp32_reused": {
+          "median_ns": 42083.0,
+          "p95_ns": 42583,
+          "cpu_ns": 42260.7421875
+        },
+        "fp32_rotating": {
+          "median_ns": 48625.0,
+          "p95_ns": 54750,
+          "cpu_ns": 49689.453125
+        },
+        "fp64_reused": {
+          "median_ns": 71583.0,
+          "p95_ns": 74166,
+          "cpu_ns": 71970.703125
+        },
+        "fp64_rotating": {
+          "median_ns": 90750.0,
+          "p95_ns": 103458,
+          "cpu_ns": 92134.765625
+        }
+      }
+    ],
+    "pairs_stock_trial": [
+      [
+        {
+          "fp32_reused": {
+            "median_ns": 42042.0,
+            "p95_ns": 42833,
+            "cpu_ns": 42345.703125
+          },
+          "fp32_rotating": {
+            "median_ns": 48541.0,
+            "p95_ns": 52708,
+            "cpu_ns": 49461.9140625
+          },
+          "fp64_reused": {
+            "median_ns": 71917.0,
+            "p95_ns": 76500,
+            "cpu_ns": 72452.1484375
+          },
+          "fp64_rotating": {
+            "median_ns": 95188.0,
+            "p95_ns": 113875,
+            "cpu_ns": 97341.796875
+          }
+        },
+        {
+          "fp32_reused": {
+            "median_ns": 31167.0,
+            "p95_ns": 35291,
+            "cpu_ns": 32411.1328125
+          },
+          "fp32_rotating": {
+            "median_ns": 38042.0,
+            "p95_ns": 40083,
+            "cpu_ns": 38065.4296875
+          },
+          "fp64_reused": {
+            "median_ns": 71542.0,
+            "p95_ns": 74708,
+            "cpu_ns": 72121.09375
+          },
+          "fp64_rotating": {
+            "median_ns": 89458.0,
+            "p95_ns": 98417,
+            "cpu_ns": 90604.4921875
+          }
+        }
+      ],
+      [
+        {
+          "fp32_reused": {
+            "median_ns": 42083.0,
+            "p95_ns": 43250,
+            "cpu_ns": 42357.421875
+          },
+          "fp32_rotating": {
+            "median_ns": 48666.0,
+            "p95_ns": 52959,
+            "cpu_ns": 49343.75
+          },
+          "fp64_reused": {
+            "median_ns": 71750.0,
+            "p95_ns": 74250,
+            "cpu_ns": 72197.265625
+          },
+          "fp64_rotating": {
+            "median_ns": 90083.0,
+            "p95_ns": 100041,
+            "cpu_ns": 91440.4296875
+          }
+        },
+        {
+          "fp32_reused": {
+            "median_ns": 31166.0,
+            "p95_ns": 35292,
+            "cpu_ns": 32457.03125
+          },
+          "fp32_rotating": {
+            "median_ns": 38125.0,
+            "p95_ns": 39666,
+            "cpu_ns": 37619.140625
+          },
+          "fp64_reused": {
+            "median_ns": 71833.0,
+            "p95_ns": 74417,
+            "cpu_ns": 72617.1875
+          },
+          "fp64_rotating": {
+            "median_ns": 89417.0,
+            "p95_ns": 99042,
+            "cpu_ns": 90725.5859375
+          }
+        }
+      ],
+      [
+        {
+          "fp32_rotating": {
+            "median_ns": 48667.0,
+            "p95_ns": 54584,
+            "cpu_ns": 49824.21875
+          },
+          "fp64_reused": {
+            "median_ns": 71542.0,
+            "p95_ns": 74083,
+            "cpu_ns": 72262.6953125
+          },
+          "fp64_rotating": {
+            "median_ns": 89417.0,
+            "p95_ns": 98792,
+            "cpu_ns": 90715.8203125
+          },
+          "fp32_reused": {
+            "median_ns": 42458.0,
+            "p95_ns": 44000,
+            "cpu_ns": 42773.4375
+          }
+        },
+        {
+          "fp32_rotating": {
+            "median_ns": 38541.0,
+            "p95_ns": 42000,
+            "cpu_ns": 39278.3203125
+          },
+          "fp64_reused": {
+            "median_ns": 71542.0,
+            "p95_ns": 74125,
+            "cpu_ns": 71958.984375
+          },
+          "fp64_rotating": {
+            "median_ns": 89333.0,
+            "p95_ns": 99333,
+            "cpu_ns": 90672.8515625
+          },
+          "fp32_reused": {
+            "median_ns": 31167.0,
+            "p95_ns": 35291,
+            "cpu_ns": 32397.4609375
+          }
+        }
+      ],
+      [
+        {
+          "fp32_rotating": {
+            "median_ns": 48375.0,
+            "p95_ns": 51917,
+            "cpu_ns": 49005.859375
+          },
+          "fp64_reused": {
+            "median_ns": 71542.0,
+            "p95_ns": 74125,
+            "cpu_ns": 72002.9296875
+          },
+          "fp64_rotating": {
+            "median_ns": 89625.0,
+            "p95_ns": 99708,
+            "cpu_ns": 91054.6875
+          },
+          "fp32_reused": {
+            "median_ns": 42375.0,
+            "p95_ns": 42917,
+            "cpu_ns": 42577.1484375
+          }
+        },
+        {
+          "fp32_rotating": {
+            "median_ns": 38291.0,
+            "p95_ns": 40834,
+            "cpu_ns": 37866.2109375
+          },
+          "fp64_reused": {
+            "median_ns": 71792.0,
+            "p95_ns": 74542,
+            "cpu_ns": 72381.8359375
+          },
+          "fp64_rotating": {
+            "median_ns": 89166.5,
+            "p95_ns": 100291,
+            "cpu_ns": 90603.515625
+          },
+          "fp32_reused": {
+            "median_ns": 31166.0,
+            "p95_ns": 35250,
+            "cpu_ns": 32469.7265625
+          }
+        }
+      ],
+      [
+        {
+          "fp64_reused": {
+            "median_ns": 71458.0,
+            "p95_ns": 74000,
+            "cpu_ns": 72093.75
+          },
+          "fp64_rotating": {
+            "median_ns": 90291.5,
+            "p95_ns": 100833,
+            "cpu_ns": 91605.46875
+          },
+          "fp32_reused": {
+            "median_ns": 42250.0,
+            "p95_ns": 43833,
+            "cpu_ns": 42525.390625
+          },
+          "fp32_rotating": {
+            "median_ns": 48708.5,
+            "p95_ns": 52208,
+            "cpu_ns": 49279.296875
+          }
+        },
+        {
+          "fp64_reused": {
+            "median_ns": 71541.0,
+            "p95_ns": 74500,
+            "cpu_ns": 72065.4296875
+          },
+          "fp64_rotating": {
+            "median_ns": 89979.5,
+            "p95_ns": 100125,
+            "cpu_ns": 92462.890625
+          },
+          "fp32_reused": {
+            "median_ns": 34959.0,
+            "p95_ns": 35417,
+            "cpu_ns": 33750.0
+          },
+          "fp32_rotating": {
+            "median_ns": 37749.5,
+            "p95_ns": 40084,
+            "cpu_ns": 37395.5078125
+          }
+        }
+      ],
+      [
+        {
+          "fp64_reused": {
+            "median_ns": 71833.0,
+            "p95_ns": 76208,
+            "cpu_ns": 72697.265625
+          },
+          "fp64_rotating": {
+            "median_ns": 88709.0,
+            "p95_ns": 98041,
+            "cpu_ns": 90235.3515625
+          },
+          "fp32_reused": {
+            "median_ns": 42500.0,
+            "p95_ns": 43667,
+            "cpu_ns": 42716.796875
+          },
+          "fp32_rotating": {
+            "median_ns": 48354.5,
+            "p95_ns": 52709,
+            "cpu_ns": 49050.78125
+          }
+        },
+        {
+          "fp64_reused": {
+            "median_ns": 71667.0,
+            "p95_ns": 74250,
+            "cpu_ns": 72091.796875
+          },
+          "fp64_rotating": {
+            "median_ns": 89291.0,
+            "p95_ns": 100667,
+            "cpu_ns": 91019.53125
+          },
+          "fp32_reused": {
+            "median_ns": 31208.0,
+            "p95_ns": 35333,
+            "cpu_ns": 33073.2421875
+          },
+          "fp32_rotating": {
+            "median_ns": 37791.0,
+            "p95_ns": 40583,
+            "cpu_ns": 37696.2890625
+          }
+        }
+      ],
+      [
+        {
+          "fp64_rotating": {
+            "median_ns": 89208.0,
+            "p95_ns": 98375,
+            "cpu_ns": 90693.359375
+          },
+          "fp32_reused": {
+            "median_ns": 42250.0,
+            "p95_ns": 42916,
+            "cpu_ns": 42189.453125
+          },
+          "fp32_rotating": {
+            "median_ns": 48416.5,
+            "p95_ns": 52750,
+            "cpu_ns": 49052.734375
+          },
+          "fp64_reused": {
+            "median_ns": 71542.0,
+            "p95_ns": 74125,
+            "cpu_ns": 71961.9140625
+          }
+        },
+        {
+          "fp64_rotating": {
+            "median_ns": 89417.0,
+            "p95_ns": 99333,
+            "cpu_ns": 90773.4375
+          },
+          "fp32_reused": {
+            "median_ns": 31167.0,
+            "p95_ns": 35292,
+            "cpu_ns": 32532.2265625
+          },
+          "fp32_rotating": {
+            "median_ns": 38208.0,
+            "p95_ns": 41334,
+            "cpu_ns": 38233.3984375
+          },
+          "fp64_reused": {
+            "median_ns": 71666.0,
+            "p95_ns": 74042,
+            "cpu_ns": 72264.6484375
+          }
+        }
+      ],
+      [
+        {
+          "fp64_rotating": {
+            "median_ns": 89417.0,
+            "p95_ns": 102416,
+            "cpu_ns": 90998.046875
+          },
+          "fp32_reused": {
+            "median_ns": 42208.0,
+            "p95_ns": 43333,
+            "cpu_ns": 42502.9296875
+          },
+          "fp32_rotating": {
+            "median_ns": 48875.0,
+            "p95_ns": 54500,
+            "cpu_ns": 50523.4375
+          },
+          "fp64_reused": {
+            "median_ns": 71958.0,
+            "p95_ns": 74500,
+            "cpu_ns": 72365.234375
+          }
+        },
+        {
+          "fp64_rotating": {
+            "median_ns": 90104.5,
+            "p95_ns": 98667,
+            "cpu_ns": 91350.5859375
+          },
+          "fp32_reused": {
+            "median_ns": 31208.0,
+            "p95_ns": 35375,
+            "cpu_ns": 32873.046875
+          },
+          "fp32_rotating": {
+            "median_ns": 35979.5,
+            "p95_ns": 40542,
+            "cpu_ns": 37315.4296875
+          },
+          "fp64_reused": {
+            "median_ns": 71667.0,
+            "p95_ns": 74500,
+            "cpu_ns": 72251.953125
+          }
+        }
+      ],
+      [
+        {
+          "fp32_reused": {
+            "median_ns": 42000.0,
+            "p95_ns": 42583,
+            "cpu_ns": 42086.9140625
+          },
+          "fp32_rotating": {
+            "median_ns": 48708.5,
+            "p95_ns": 53958,
+            "cpu_ns": 49449.21875
+          },
+          "fp64_reused": {
+            "median_ns": 71583.0,
+            "p95_ns": 75375,
+            "cpu_ns": 72176.7578125
+          },
+          "fp64_rotating": {
+            "median_ns": 90250.0,
+            "p95_ns": 101542,
+            "cpu_ns": 92354.4921875
+          }
+        },
+        {
+          "fp32_reused": {
+            "median_ns": 31125.0,
+            "p95_ns": 35250,
+            "cpu_ns": 31797.8515625
+          },
+          "fp32_rotating": {
+            "median_ns": 37791.0,
+            "p95_ns": 39916,
+            "cpu_ns": 37606.4453125
+          },
+          "fp64_reused": {
+            "median_ns": 72000.0,
+            "p95_ns": 75834,
+            "cpu_ns": 72639.6484375
+          },
+          "fp64_rotating": {
+            "median_ns": 90375.0,
+            "p95_ns": 101125,
+            "cpu_ns": 93042.96875
+          }
+        }
+      ],
+      [
+        {
+          "fp32_reused": {
+            "median_ns": 42083.0,
+            "p95_ns": 43083,
+            "cpu_ns": 42322.265625
+          },
+          "fp32_rotating": {
+            "median_ns": 48625.0,
+            "p95_ns": 53458,
+            "cpu_ns": 49374.0234375
+          },
+          "fp64_reused": {
+            "median_ns": 71791.0,
+            "p95_ns": 74416,
+            "cpu_ns": 72523.4375
+          },
+          "fp64_rotating": {
+            "median_ns": 89750.0,
+            "p95_ns": 99583,
+            "cpu_ns": 91231.4453125
+          }
+        },
+        {
+          "fp32_reused": {
+            "median_ns": 31208.0,
+            "p95_ns": 35291,
+            "cpu_ns": 32863.28125
+          },
+          "fp32_rotating": {
+            "median_ns": 38417.0,
+            "p95_ns": 40375,
+            "cpu_ns": 39007.8125
+          },
+          "fp64_reused": {
+            "median_ns": 71791.0,
+            "p95_ns": 74500,
+            "cpu_ns": 72331.0546875
+          },
+          "fp64_rotating": {
+            "median_ns": 90250.0,
+            "p95_ns": 100000,
+            "cpu_ns": 91445.3125
+          }
+        }
+      ],
+      [
+        {
+          "fp32_rotating": {
+            "median_ns": 48354.5,
+            "p95_ns": 52750,
+            "cpu_ns": 49167.96875
+          },
+          "fp64_reused": {
+            "median_ns": 71542.0,
+            "p95_ns": 74250,
+            "cpu_ns": 72086.9140625
+          },
+          "fp64_rotating": {
+            "median_ns": 89167.0,
+            "p95_ns": 97834,
+            "cpu_ns": 90585.9375
+          },
+          "fp32_reused": {
+            "median_ns": 41625.0,
+            "p95_ns": 43375,
+            "cpu_ns": 42096.6796875
+          }
+        },
+        {
+          "fp32_rotating": {
+            "median_ns": 38083.0,
+            "p95_ns": 39250,
+            "cpu_ns": 37704.1015625
+          },
+          "fp64_reused": {
+            "median_ns": 71625.0,
+            "p95_ns": 74375,
+            "cpu_ns": 72186.5234375
+          },
+          "fp64_rotating": {
+            "median_ns": 89458.5,
+            "p95_ns": 98458,
+            "cpu_ns": 90618.1640625
+          },
+          "fp32_reused": {
+            "median_ns": 31229.5,
+            "p95_ns": 35333,
+            "cpu_ns": 33193.359375
+          }
+        }
+      ],
+      [
+        {
+          "fp32_rotating": {
+            "median_ns": 48458.0,
+            "p95_ns": 52458,
+            "cpu_ns": 49161.1328125
+          },
+          "fp64_reused": {
+            "median_ns": 71708.0,
+            "p95_ns": 74417,
+            "cpu_ns": 72178.7109375
+          },
+          "fp64_rotating": {
+            "median_ns": 88792.0,
+            "p95_ns": 97459,
+            "cpu_ns": 90135.7421875
+          },
+          "fp32_reused": {
+            "median_ns": 42375.0,
+            "p95_ns": 43375,
+            "cpu_ns": 42617.1875
+          }
+        },
+        {
+          "fp32_rotating": {
+            "median_ns": 35604.5,
+            "p95_ns": 39792,
+            "cpu_ns": 36791.9921875
+          },
+          "fp64_reused": {
+            "median_ns": 71667.0,
+            "p95_ns": 74333,
+            "cpu_ns": 72169.921875
+          },
+          "fp64_rotating": {
+            "median_ns": 89125.0,
+            "p95_ns": 97041,
+            "cpu_ns": 90449.21875
+          },
+          "fp32_reused": {
+            "median_ns": 31166.0,
+            "p95_ns": 35250,
+            "cpu_ns": 32492.1875
+          }
+        }
+      ]
+    ]
+  }
+}

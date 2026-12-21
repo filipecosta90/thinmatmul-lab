@@ -1,0 +1,40 @@
+name: EXP-006 M1 fallback
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, experiments/apple-silicon-m1]
+    paths:
+      - .github/workflows/exp-006.yml
+      - experiments/EXP-006/**
+      - tests/test_exp006*.py
+  pull_request:
+    paths:
+      - .github/workflows/exp-006.yml
+      - experiments/EXP-006/**
+      - tests/test_exp006*.py
+
+permissions:
+  contents: read
+
+concurrency:
+  group: exp-006-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  fallback:
+    runs-on: macos-26
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+          architecture: arm64
+      - name: Check native dispatch and the pinned NumPy builds
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash experiments/EXP-006/run.sh --numpy |
+            python3.13 -I -B experiments/EXP-006/ci_fallback.py
