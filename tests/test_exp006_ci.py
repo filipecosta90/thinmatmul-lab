@@ -48,6 +48,30 @@ class FallbackReportTests(unittest.TestCase):
                 with self.subTest(key=key, value=value), self.assertRaises(ValueError):
                     verify({**self.report, key: value})
 
+    def test_hosted_fallback_reports_only_the_observed_family(self):
+        for family in ("M1", "M2", "other_arm64"):
+            data = dict(self.report, cpu_family=family)
+            result = verify(data, hosted=True)
+            self.assertEqual(result["cpu_family"], family)
+            self.assertEqual(result["m1_identified"], family == "M1")
+            if family != "M1":
+                with self.assertRaises(ValueError):
+                    verify(data)
+        for override in ({"cpu_family": "unexpected label"}, {"cpu_family": None},
+                         {"sme2_reported": True}, {"mixed_products": 120},
+                         {"streaming_entries": 1}, {"dispatch_checks": 119},
+                         {"regression_cases": 646}, {"float_output_bytes_match": False}):
+            with self.assertRaises(ValueError):
+                verify({**self.report, **override}, hosted=True)
+
+    def test_hosted_cli_rejects_mixed_kernel(self):
+        run = subprocess.run([sys.executable, "-I", "-B", str(GATE), "--hosted"],
+                             input=(PACKET / "m6.json").read_text(),
+                             text=True, capture_output=True)
+        self.assertNotEqual(run.returncode, 0)
+        self.assertIn("sme2_reported", run.stderr)
+        self.assertEqual(run.stdout, "")
+
     def test_cli_fails_closed_even_with_assertions_disabled(self):
         native = {"experiment": "EXP-006", "scope": "native-only", "numpy_tested": False}
         for data in ("", "{}", json.dumps(native), json.dumps(dict(self.report, dispatch_checks=0))):

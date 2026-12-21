@@ -1,4 +1,4 @@
-name: EXP-006 M1 fallback
+name: EXP-006 Apple Silicon fallback
 on:
   workflow_dispatch:
   push:
@@ -37,4 +37,4 @@ jobs:
         run: |
           set -euo pipefail
           bash experiments/EXP-006/run.sh --numpy |
-            python3.13 -I -B experiments/EXP-006/ci_fallback.py
+            python3.13 -I -B experiments/EXP-006/ci_fallback.py --hosted

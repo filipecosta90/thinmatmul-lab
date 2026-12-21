@@ -21,9 +21,19 @@ to the runner's `env -i` invocation for all three builds. The NumPy patch
 and validation checks were unchanged. The current runner probes C++17
 header support in the isolated environment, retries with the active SDK
 and adds its C++ include directory only if needed. No manual edit is
-required. The [M1 CI check](../../.github/workflows/exp-006.yml) requires
-a full report, an identified M1, zero SME2 entries, complete regression
-coverage and matching outputs. Timings do not gate CI.
+required. The [hosted fallback check](../../.github/workflows/exp-006.yml)
+requires a full arm64 run, no reported SME2 support, zero streaming
+entries and mixed products, all dispatch and regression checks, and
+matching outputs. Timings do not gate CI. Hosted machines may expose
+different CPU identities. Only `m1_identified: true` confirms that the
+runner reported an M1. Keep the hardware-specific check strict when
+testing a local M1 with native CPython 3.13 installed.
+
+```bash
+set -o pipefail
+bash experiments/EXP-006/run.sh --numpy |
+  python3.13 -I -B experiments/EXP-006/ci_fallback.py
+```
 
 ## Run on a Mac
 
