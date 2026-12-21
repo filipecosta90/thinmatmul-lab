@@ -1,0 +1,518 @@
+diff --git a/doc/source/reference/global_state.rst b/doc/source/reference/global_state.rst
+index 6cfcd0b..5d27809 100644
+--- a/doc/source/reference/global_state.rst
++++ b/doc/source/reference/global_state.rst
+@@ -27,6 +27,33 @@ One way to control the number of threads is the package
+ `threadpoolctl <https://pypi.org/project/threadpoolctl/>`_
+ 
+ 
++Experimental SME2 matrix multiplication
++---------------------------------------
++
++The experimental build option ``-Dexperimental-accelerate-matmul=true``
++is off by default. It requires Clang with SME2 support, an arm64 macOS
++build with Accelerate, the macOS 15 or newer SDK, threading,
++optimization and a nonempty CPU dispatch list.
++On macOS 15 or newer, it can replace a single BLAS call with a single-thread
++SME2 kernel when the streaming vector length is 512 bits.
++
++For ``X @ W.T``, the inner loop must see contiguous, naturally aligned
++``float32`` rows of ``X`` and ``W`` and a contiguous, aligned output.
++``X`` has exactly two rows. The shared dimension and output width must
++be between 256 and 2048 inclusive and divisible by 256 and 128 respectively.
++
++SME2 computes the first quarter of the columns. NEON computes the
++remaining columns in the calling thread. Both loops use fused multiply-add
++in increasing order along the shared dimension, without a packing buffer.
++NEON results use canonical quiet NaNs. Numerical results and status flags
++can differ across hardware and libraries. Testing covered one Apple M6.
++Nondefault floating-point controls or BLAS exception reporting select
++the usual BLAS path. BLAS thread limits apply to BLAS calls only.
++
++SME2 detection is separate from NumPy's CPU dispatch table. Setting
++either ``NPY_ENABLE_CPU_FEATURES`` or ``NPY_DISABLE_CPU_FEATURES`` before
++the extension loads disables this kernel, even with an empty value.
++
+ madvise hugepage on Linux
+ -------------------------
+ 
+diff --git a/meson.options b/meson.options
+index 8ba7c4b..0a6cd3c 100644
+--- a/meson.options
++++ b/meson.options
+@@ -18,6 +18,8 @@ option('mkl-threading', type: 'combo', value: 'auto',
+        description: 'Threading backend for MKL')
+ 
+ # Threading & parallelism
++option('experimental-accelerate-matmul', type: 'boolean', value: false,
++       description: 'Try single-thread FP32 matmul on Apple Silicon with Accelerate')
+ option('disable-threading', type: 'boolean', value: false,
+         description: 'Disable threading support (see `NPY_ALLOW_THREADS` docs)')
+ option('enable-openmp', type: 'boolean', value: false,
+diff --git a/numpy/_core/src/umath/matmul.c.src b/numpy/_core/src/umath/matmul.c.src
+index 54d09da..b94c887 100644
+--- a/numpy/_core/src/umath/matmul.c.src
++++ b/numpy/_core/src/umath/matmul.c.src
+@@ -25,6 +25,16 @@
+ 
+ #include <assert.h>
+ 
++#if defined(NPY_EXPERIMENTAL_ACCELERATE_FEW_ROWS) && \
++        NPY_EXPERIMENTAL_ACCELERATE_FEW_ROWS && defined(HAVE_CBLAS) && \
++        NPY_ALLOW_THREADS && !defined(NPY_DISABLE_OPTIMIZATION) && \
++        defined(__APPLE__) && defined(NPY_CPU_ARMEL_AARCH64) && \
++        defined(ACCELERATE_NEW_LAPACK) && TARGET_OS_OSX && \
++        __MAC_OS_X_VERSION_MAX_ALLOWED >= 150000
++#define NPY_SMALL_SGEMM 1
++#include "matmul_sme2.h"
++#endif
++
+ /*
+  *****************************************************************************
+  **                            BASICS                                       **
+@@ -443,6 +453,7 @@ OBJECT_matmul_inner_noblas(void *_ip1, npy_intp is1_m, npy_intp is1_n,
+  *         npy_byte, npy_short, npy_int, npy_long, npy_longlong,
+  *         npy_bool,npy_object#
+  * #IS_COMPLEX = 0, 0, 0, 0, 1, 1, 1, 0*12#
++ * #IS_FLOAT32 = 1, 0*18#
+  * #USEBLAS = 1, 1, 0, 0, 1, 1, 0*13#
+  */
+ 
+@@ -524,6 +535,19 @@ NPY_NO_EXPORT void
+          * PyUFunc_MatmulLoopSelector. But that call does not have access to
+          * n, m, p and strides.
+          */
++#if @IS_FLOAT32@ && defined(NPY_SMALL_SGEMM)
++        /* X @ W.T. The ufunc iterator handles output overlap. */
++        if (dOuter == 1 && dm == 2 && dn >= 256 && dn <= 2048 && dn % 256 == 0 &&
++                dp >= 256 && dp <= 2048 && dp % 128 == 0 &&
++                is1_n == sz && is1_m == dn * sz &&
++                is2_n == sz && is2_p == dn * sz &&
++                os_p == sz && os_m == dp * sz &&
++                (npy_uintp)ip1 % sz == 0 && (npy_uintp)ip2 % sz == 0 &&
++                (npy_uintp)op % sz == 0 &&
++                try_small_sgemm(ip1, ip2, op, (int)dp, (int)dn)) {
++            continue;
++        }
++#endif
+         if (noblas_fallback) {
+             @TYPE@_matmul_inner_noblas(ip1, is1_m, is1_n,
+                                        ip2, is2_n, is2_p,
+diff --git a/numpy/_core/tests/test_multiarray.py b/numpy/_core/tests/test_multiarray.py
+index ebc074e..0b3401d 100644
+--- a/numpy/_core/tests/test_multiarray.py
++++ b/numpy/_core/tests/test_multiarray.py
+@@ -68,6 +68,7 @@
+     requires_deep_recursion,
+     requires_memory,
+     run_function_with_args_in_subprocess,
++    run_subprocess,
+     trace_memory_growth,
+ )
+ 
+@@ -8899,6 +8900,116 @@ def test_matrix_matrix_values(self):
+ class TestMatmul(MatmulCommon):
+     matmul = np.matmul
+ 
++    @pytest.mark.parametrize("m, n, k", [
++        (2, 256, 256), (3, 288, 272), (7, 768, 768), (16, 512, 512),
++        (16, 2048, 256), (2, 256, 2048), (17, 256, 256),
++        (2, 384, 512), (2, 512, 512), (2, 640, 2048),
++        (2, 2048, 2048), (2, 768, 640), (2, 800, 768),
++        (2, 255, 256), (2, 257, 256), (2, 256, 257),
++    ])
++    def test_few_rows_transposed_weights(self, m, n, k):
++        rng = np.random.default_rng(126)
++        x = rng.integers(-8, 9, (m, k)).astype('f')
++        w = rng.integers(-8, 9, (n, k)).astype('f')
++        # All products and partial sums fit exactly in binary32.
++        expected = x.astype('i8') @ w.T.astype('i8')
++        buf = np.full(m * n + 2, -89, dtype='f')
++        out = buf[1:-1].reshape(m, n)
++        assert self.matmul(x, w.T, out=out) is out
++        assert_array_equal(out, expected)
++        assert buf[0] == buf[-1] == -89
++
++    def test_few_rows_cancellation(self):
++        rng = np.random.default_rng(128)
++        x = rng.uniform(-1, 1, (2, 512)).astype('f')
++        w = rng.uniform(-1, 1, (384, 512)).astype('f')
++        x[:, 256:] = x[:, :256]
++        w[:, 256:] = -w[:, :256]
++        w[:, -1] += 0.125
++        ref = x.astype('d') @ w.T.astype('d')
++        scale = np.abs(x.astype('d')) @ np.abs(w.T.astype('d'))
++        # Compare absolute error with the size of the terms before cancellation.
++        error = np.abs(self.matmul(x, w.T) - ref)
++        assert np.all(error <= x.shape[1] * np.finfo('f').eps * scale)
++
++    @pytest.mark.parametrize("target", ["x", "shift", "start", "middle", "end"])
++    def test_two_rows_overlapping_output(self, target):
++        rng = np.random.default_rng(42)
++        buf = np.full(2 * 768 + 3, -89, dtype='f')
++        x = buf[1:-2].reshape(2, 768)
++        x[:] = rng.integers(-8, 8, x.shape)
++        w = rng.integers(-8, 8, (768, 768)).astype('f')
++        w[[191, 192]] *= 32
++        # All products and partial sums fit exactly in binary32.
++        expected = x.astype('i8') @ w.T.astype('i8')
++        before = w.copy()
++        if target in ("x", "shift"):
++            out = x if target == "x" else buf[2:-1].reshape(x.shape)
++        else:
++            i = {"start": 0, "middle": 191, "end": 766}[target]
++            out = w[i:i + 2]
++            before[i:i + 2] = expected
++        assert self.matmul(x, w.T, out=out) is out
++        assert_array_equal(out, expected)
++        assert buf[0] == buf[-1] == -89
++        assert_array_equal(w, before)
++
++    @pytest.mark.parametrize("col", [0, 191, 192, 767])
++    def test_two_rows_exceptional_values(self, col):
++        x = np.ones((2, 768), dtype='f')
++        w = np.eye(768, dtype='f')
++        w[col, col] = np.inf
++        x[1, col] = 0
++        with np.errstate(invalid="ignore"):
++            y = self.matmul(x, w.T)
++        assert np.isposinf(y[0, col])
++        assert np.isnan(y[1, col])
++        assert_array_equal(np.delete(y, col, axis=1), 1)
++
++    @pytest.mark.skipif(not HAS_SUBPROCESSES or sys.platform != "darwin",
++                        reason="requires a macOS subprocess")
++    @pytest.mark.parametrize("limited", [False, True])
++    def test_two_rows_concurrent(self, limited):
++        env = os.environ.copy()
++        if limited:
++            env["VECLIB_MAXIMUM_THREADS"] = "1"
++        else:
++            env.pop("VECLIB_MAXIMUM_THREADS", None)
++        code = textwrap.dedent("""
++            from concurrent.futures import ThreadPoolExecutor
++            from threading import Barrier
++            import os
++            import sys
++
++            sys.path.insert(0, sys.argv[1])
++            import numpy as np
++            np.testing.assert_equal(os.path.samefile(np.__file__, sys.argv[2]),
++                                    True)
++            rng = np.random.default_rng(8)
++            barrier = Barrier(3, timeout=5)
++            cases = []
++            for _ in range(3):
++                x = rng.integers(-8, 8, (2, 768)).astype('f')
++                w = rng.integers(-8, 8, (768, 768)).astype('f')
++                expected = x.astype('i8') @ w.T.astype('i8')
++                cases.append((x, w, expected))
++
++            def check(lane):
++                x, w, expected = cases[lane]
++                barrier.wait()
++                np.testing.assert_array_equal(x @ w.T, expected)
++
++            with ThreadPoolExecutor(max_workers=2) as pool:
++                for _ in range(8):
++                    jobs = [pool.submit(check, i) for i in (1, 2)]
++                    check(0)
++                    for job in jobs:
++                        job.result()
++        """)
++        root = str(pathlib.Path(np.__file__).resolve().parents[1])
++        run_subprocess([sys.executable, "-I", "-c", code, root, np.__file__],
++                       timeout=30, env=env)
++
+     def test_out_arg(self):
+         a = np.ones((5, 2), dtype=float)
+         b = np.array([[1, 3], [5, 7]], dtype=float)
+diff --git a/numpy/meson.build b/numpy/meson.build
+index f9921f7..e6b043c 100644
+--- a/numpy/meson.build
++++ b/numpy/meson.build
+@@ -155,8 +155,54 @@ else
+ endif
+ 
+ have_blas = blas.found()
++sme_matmul = get_option('experimental-accelerate-matmul')
++if sme_matmul
++  if get_option('disable-threading') or get_option('disable-optimization')
++    error('experimental-accelerate-matmul requires threading and optimization')
++  endif
++  if CPU_DISPATCH_NAMES.length() == 0
++    error('experimental-accelerate-matmul requires CPU dispatch')
++  endif
++  if (host_machine.system() != 'darwin' or host_machine.cpu_family() != 'aarch64' or
++      not have_blas or blas.name() != 'accelerate' or cc.get_id() != 'clang')
++    error('experimental-accelerate-matmul requires Clang and Accelerate on arm64 macOS')
++  endif
++  if not cc.links('''
++    #include <Availability.h>
++    #include <TargetConditionals.h>
++    #include <arm_neon.h>
++    #include <arm_sme.h>
++    #include <arm_sve.h>
++    #ifndef ACCELERATE_NEW_LAPACK
++    #error Requires the new Accelerate ABI
++    #endif
++    #if !TARGET_OS_OSX || __MAC_OS_X_VERSION_MAX_ALLOWED < 150000
++    #error Requires macOS 15 or newer SDK
++    #endif
++    __arm_locally_streaming __arm_new("za")
++    __attribute__((noinline, target("sme,sme2")))
++    void test(float *p) {
++        svbool_t all = svptrue_b32();
++        svzero_za();
++        svfloat32x4_t a = svread_ver_za32_f32_vg4(0, 0);
++        svwrite_hor_za32_f32_vg4(1, 0, a);
++        svmopa_za32_f32_m(2, all, all, svget4_f32(a, 0), svget4_f32(a, 1));
++        svst1_hor_za32(2, 0, all, p);
++    }
++    int main(void) {
++        float p[64];
++        test(p);
++        return (int)p[0];
++    }
++  ''', dependencies: blas, name: 'SME2 streaming mode and tile intrinsics')
++    error('experimental-accelerate-matmul requires SME2 intrinsics and runtime support')
++  endif
++endif
+ if have_blas
+   _args_blas = ['-DHAVE_CBLAS']  # note: used for C and C++ via `blas_dep` below
++  if sme_matmul
++    _args_blas += ['-DNPY_EXPERIMENTAL_ACCELERATE_FEW_ROWS=1']
++  endif
+   if use_ilp64
+     _args_blas += ['-DHAVE_BLAS_ILP64']
+     if 'openblas' in blas.name()
+diff --git a/numpy/_core/src/umath/matmul_sme2.h b/numpy/_core/src/umath/matmul_sme2.h
+new file mode 100644
+index 0000000..57c7eca
+--- /dev/null
++++ b/numpy/_core/src/umath/matmul_sme2.h
+@@ -0,0 +1,224 @@
++/* Private to matmul.c.src. Compiled only with the experimental option. */
++#ifndef NUMPY_CORE_SRC_UMATH_MATMUL_SME2_H_
++#define NUMPY_CORE_SRC_UMATH_MATMUL_SME2_H_
++
++#include <arm_neon.h>
++#include <arm_sme.h>
++#include <fenv.h>
++#include <arm_sve.h>
++#include <sys/sysctl.h>
++#include <stdlib.h>
++
++enum {
++    MATMUL_TILE = 16,
++    MATMUL_COLS = 2 * MATMUL_TILE
++};
++_Static_assert(MATMUL_TILE == 4 * 4, "four groups of four lanes required");
++
++static int matmul_has_sme2;
++
++__attribute__((constructor)) static void
++matmul_detect_sme2(void)
++{
++    int flag = 0;
++    size_t size = sizeof(flag);
++
++    /* SME2 is outside the normal CPU dispatch table. Respect overrides. */
++    if (getenv("NPY_ENABLE_CPU_FEATURES") != NULL ||
++            getenv("NPY_DISABLE_CPU_FEATURES") != NULL) {
++        return;
++    }
++    if (__builtin_available(macOS 15.0, *)) {
++        if (sysctlbyname("hw.optional.arm.FEAT_SME2", &flag, &size, NULL, 0) == 0 &&
++                size == sizeof(flag) && flag == 1) {
++            matmul_has_sme2 = 1;
++        }
++    }
++}
++
++/* Compute X @ W.T with one ordered FP32 accumulator per output.
++ * The caller checks all tile multiples and bounds before narrowing.
++ * The streaming vector length must be checked inside streaming mode. */
++__arm_locally_streaming __arm_new("za")
++__attribute__((noinline, target("sme,sme2")))
++static int
++matmul_sme2(const float *x, const float *w, float *out, int n, int k)
++{
++    if (svcntw() != MATMUL_TILE) {
++        return 0;
++    }
++    svbool_t all = svptrue_b32();
++    svbool_t rows = svwhilelt_b32((uint32_t)0, (uint32_t)2);
++
++    /* Each group of 128 output columns gives one 32-column SME2
++     * panel and 96 columns for the following NEON loop. */
++    for (int col = 0; col < n / 4; col += MATMUL_COLS) {
++        svzero_za();
++        for (int t = 0; t < k; t += MATMUL_TILE) {
++            /* Transpose W in tiles 0 and 1. Accumulate in 2 and 3. */
++#pragma clang loop unroll(full)
++            for (int row = 0; row < MATMUL_TILE; row += 4) {
++                const float *a = w + (col + row) * k + t;
++                const float *b = a + MATMUL_TILE * k;
++                svwrite_hor_za32_f32_vg4(0, row, svcreate4_f32(
++                        svld1_f32(all, a), svld1_f32(all, a + k),
++                        svld1_f32(all, a + 2 * k), svld1_f32(all, a + 3 * k)));
++                svwrite_hor_za32_f32_vg4(1, row, svcreate4_f32(
++                        svld1_f32(all, b), svld1_f32(all, b + k),
++                        svld1_f32(all, b + 2 * k), svld1_f32(all, b + 3 * k)));
++            }
++#pragma clang loop unroll(full)
++            for (int j = 0; j < MATMUL_TILE; j += 4) {
++                svfloat32x4_t a = svread_ver_za32_f32_vg4(0, j);
++                svfloat32x4_t b = svread_ver_za32_f32_vg4(1, j);
++                /* svget4 requires a compile-time lane index. */
++                const float *p = x + t + j;
++                /* Only lanes 0 and 1 participate. Interleave both rows
++                 * directly so no packing or temporary allocation is needed. */
++                svfloat32_t values = svzip1_f32(svld1rq_f32(all, p),
++                                                 svld1rq_f32(all, p + k));
++                svuint64_t pairs = svreinterpret_u64_f32(values);
++                svfloat32_t v0 = svreinterpret_f32_u64(svdup_lane_u64(pairs, 0));
++                svmopa_za32_f32_m(2, rows, all, v0, svget4_f32(a, 0));
++                svmopa_za32_f32_m(3, rows, all, v0, svget4_f32(b, 0));
++                svfloat32_t v1 = svreinterpret_f32_u64(svdup_lane_u64(pairs, 1));
++                svmopa_za32_f32_m(2, rows, all, v1, svget4_f32(a, 1));
++                svmopa_za32_f32_m(3, rows, all, v1, svget4_f32(b, 1));
++                svfloat32_t v2 = svreinterpret_f32_u64(svdup_lane_u64(pairs, 2));
++                svmopa_za32_f32_m(2, rows, all, v2, svget4_f32(a, 2));
++                svmopa_za32_f32_m(3, rows, all, v2, svget4_f32(b, 2));
++                svfloat32_t v3 = svreinterpret_f32_u64(svdup_lane_u64(pairs, 3));
++                svmopa_za32_f32_m(2, rows, all, v3, svget4_f32(a, 3));
++                svmopa_za32_f32_m(3, rows, all, v3, svget4_f32(b, 3));
++            }
++        }
++        for (int r = 0; r < 2; r++) {
++            svst1_hor_za32(2, r, all, out + r * n + col);
++            svst1_hor_za32(3, r, all, out + r * n + col + MATMUL_TILE);
++        }
++    }
++    return 1;
++}
++
++static inline void
++matmul_neon_step4(const float *w, int depth, float32x4_t x0, float32x4_t x1,
++                  float32x4_t *a, float32x4_t *b)
++{
++    float32x4_t t0 = vld1q_f32(w);
++    float32x4_t t1 = vld1q_f32(w + depth);
++    float32x4_t t2 = vld1q_f32(w + 2 * depth);
++    float32x4_t t3 = vld1q_f32(w + 3 * depth);
++    float32x4_t u0 = vzip1q_f32(t0, t2);
++    float32x4_t u1 = vzip2q_f32(t0, t2);
++    float32x4_t u2 = vzip1q_f32(t1, t3);
++    float32x4_t u3 = vzip2q_f32(t1, t3);
++    float32x4_t v0 = vzip1q_f32(u0, u2);
++    float32x4_t v1 = vzip2q_f32(u0, u2);
++    float32x4_t v2 = vzip1q_f32(u1, u3);
++    float32x4_t v3 = vzip2q_f32(u1, u3);
++
++    *a = vfmaq_laneq_f32(*a, v0, x0, 0);
++    *b = vfmaq_laneq_f32(*b, v0, x1, 0);
++    *a = vfmaq_laneq_f32(*a, v1, x0, 1);
++    *b = vfmaq_laneq_f32(*b, v1, x1, 1);
++    *a = vfmaq_laneq_f32(*a, v2, x0, 2);
++    *b = vfmaq_laneq_f32(*b, v2, x1, 2);
++    *a = vfmaq_laneq_f32(*a, v3, x0, 3);
++    *b = vfmaq_laneq_f32(*b, v3, x1, 3);
++}
++
++/* For 128-byte aligned W rows, cover each complete future line once per
++ * level after the initial lookahead window. Spread the hints
++ * over eight steps. Continue in the next tile until W is exhausted. */
++static inline __attribute__((always_inline)) void
++matmul_neon_prefetch(const float *w, int n, int k, int d,
++                     int depth, int width, int tile)
++{
++    int row = (k >> 2) & 7;
++    int ahead = k + d >= depth;
++    if (!ahead || n + 2 * tile <= width) {
++        /* Crossing a row accounts for one of the tile rows. */
++        row += ahead ? tile - 1 : 0;
++        for (int i = 0; i < tile; i += 8) {
++            const float *p = w + (row + i) * depth + d;
++            if (d == 96) {
++                __builtin_prefetch(p, 0, 3);
++            }
++            else {
++                __builtin_prefetch(p, 0, 1);
++            }
++        }
++    }
++}
++
++/* Canonicalize NaNs as observed on M6. Preserve signed zero and infinities. */
++static inline float32x4_t
++matmul_neon_canonical(float32x4_t y)
++{
++    uint32x4_t bits = vreinterpretq_u32_f32(y);
++    uint32x4_t mag = vandq_u32(bits, vdupq_n_u32(0x7fffffffu));
++    uint32x4_t nan_mask = vcgtq_u32(mag, vdupq_n_u32(0x7f800000u));
++    return vreinterpretq_f32_u32(
++        vbslq_u32(nan_mask, vdupq_n_u32(0x7fc00000u), bits));
++}
++
++static inline __attribute__((always_inline)) void
++matmul_neon_core(const float *x, const float *w, float *restrict y, int depth,
++                 int width, int tile, int stride)
++{
++    for (int n = 0; n < width; n += tile) {
++        float32x4_t a[6] = {0}, b[6] = {0};
++
++#pragma clang loop unroll(disable)
++        for (int k = 0; k < depth; k += 4) {
++            float32x4_t x0 = vld1q_f32(x + k);
++            float32x4_t x1 = vld1q_f32(x + k + depth);
++
++            const float *base = w + n * depth + k;
++            matmul_neon_prefetch(base, n, k, 96, depth, width, tile);
++            matmul_neon_prefetch(base, n, k, 256, depth, width, tile);
++#pragma clang loop unroll(full)
++            for (int i = 0; i < tile / 4; i++) {
++                matmul_neon_step4(base + i * 4 * depth, depth, x0, x1,
++                                  a + i, b + i);
++            }
++        }
++        for (int i = 0; i < tile / 4; i++) {
++            vst1q_f32(y + n + 4 * i, matmul_neon_canonical(a[i]));
++            vst1q_f32(y + stride + n + 4 * i, matmul_neon_canonical(b[i]));
++        }
++    }
++}
++
++static inline void
++matmul_neon_pair(const float *x, const float *w, float *restrict y, int depth,
++                 int width, int stride)
++{
++    if (depth == 2048) {
++        matmul_neon_core(x, w, y, depth, width, 16, stride);
++    }
++    else {
++        matmul_neon_core(x, w, y, depth, width, 24, stride);
++    }
++}
++
++static npy_bool
++try_small_sgemm(const npy_float *x, const npy_float *w, npy_float *out,
++                int n, int k)
++{
++#pragma STDC FENV_ACCESS ON
++    fenv_t current;
++
++    if (!matmul_has_sme2 || npy_blas_supports_fpe() ||
++            fegetenv(&current) || current.__fpcr != (FE_DFL_ENV)->__fpcr) {
++        return NPY_FALSE;
++    }
++    if (!matmul_sme2(x, w, out, n, k)) {
++        return NPY_FALSE;
++    }
++    int start = n / 4;
++    matmul_neon_pair(x, w + start * k, out + start, k, n - start, n);
++    return NPY_TRUE;
++}
++
++#endif  /* NUMPY_CORE_SRC_UMATH_MATMUL_SME2_H_ */
