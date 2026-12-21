@@ -1,0 +1,4 @@
+# Functional emulation of the SME2 kernels. No timing value.
+FROM debian:sid
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    qemu-user clang libc6-dev && rm -rf /var/lib/apt/lists/*

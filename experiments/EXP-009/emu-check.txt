@@ -1,0 +1,21 @@
+qemu-aarch64 version 11.1.4 (Debian 1:11.1.4+ds-1)
+Debian clang version 23.1.8 (1)
+== qemu-aarch64 -cpu max,sme512=on,sme256=off,sme128=off
+EXP-009: SME2 selected (none)
+EXP-009: gate passed, 5120 variant checks, 240 declined without a store, max scaled error 2.433e-07, scalar model mismatches 0 of 2040
+  "sme2_kernels_selected": true, "decline_reason": "none",
+  "gate": {"passed": true, "variant_checks": 5120, "declined_without_store": 240, "max_scaled_err": 2.433e-07, "max_rel_err": 4.579e-02, "model_checks": 2040, "model_mismatches": 0, "accelerate_exceptional_value_differences": 0}
+== qemu-aarch64 -cpu max,sme=off
+EXP-009: SME2 declined (FEAT_SME2 not reported)
+EXP-009: gate passed, 1024 variant checks, 4080 declined without a store, max scaled error 2.433e-07, scalar model mismatches 0 of 120
+  "sme2_kernels_selected": false, "decline_reason": "FEAT_SME2 not reported",
+  "gate": {"passed": true, "variant_checks": 1024, "declined_without_store": 4080, "max_scaled_err": 2.433e-07, "max_rel_err": 4.579e-02, "model_checks": 120, "model_mismatches": 0, "accelerate_exceptional_value_differences": 0}
+== qemu-aarch64 -cpu max,sme512=off,sme256=on,sme128=off
+EXP-009: SME2 declined (streaming vector length is not 512 bits)
+EXP-009: gate passed, 1024 variant checks, 4080 declined without a store, max scaled error 2.433e-07, scalar model mismatches 0 of 120
+  "sme2_kernels_selected": false, "decline_reason": "streaming vector length is not 512 bits",
+  "gate": {"passed": true, "variant_checks": 1024, "declined_without_store": 4080, "max_scaled_err": 2.433e-07, "max_rel_err": 4.579e-02, "model_checks": 120, "model_mismatches": 0, "accelerate_exceptional_value_differences": 0}
+bash emu-check.sh 2>&1  0.17s user 0.19s system 0% cpu 10:47.11 total
+tail -30  0.00s user 0.00s system 0% cpu 10:47.11 total
+
+[exited with code 0]
