@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
+<title>NumPy on Apple M6 · A/B review</title>
+<style>
+:root{--ink:#172a38;--muted:#506675;--paper:#f4f6f5;--teal:#007562;--line:#dce4e4;--blue:#365572;--loss:#a33d16}
+*{box-sizing:border-box}body{margin:0;color:var(--ink);background:var(--paper);font:16px/1.53 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}main,nav{max-width:1072px;margin:auto;padding:0 32px}
+nav{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-block:22px;border-bottom:1px solid #d5dddd;font-size:13px;font-weight:600}
+nav div{display:flex;align-items:center;gap:10px}nav a{text-decoration:none;color:var(--blue)}nav a:hover{text-decoration:underline}
+.logo{display:grid;grid-template-columns:repeat(3,5px);gap:2px;transform:rotate(-8deg)}
+.logo i{height:5px;background:var(--teal)}.logo i:nth-child(3n){background:#b4ccc9}
+header{margin:38px 0 25px}.tag,small{font-size:11px;letter-spacing:.13em;text-transform:uppercase;font-weight:700;color:var(--teal)}
+h1{font-size:clamp(34px,4.4vw,55px);line-height:1.04;letter-spacing:-.043em;margin:10px 0 16px}
+h2{font-size:25px;line-height:1.2;letter-spacing:-.025em;margin:0 0 10px}
+h3{font-size:17px;margin:0 0 6px}p{margin:0 0 10px}header p{font-size:18px;color:var(--muted);max-width:76ch}
+.sheet{background:white;border:1px solid var(--line);border-radius:18px;padding:26px 28px;margin-bottom:24px;box-shadow:0 4px 14px #1a373809}
+.options{display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+select,button{font:inherit;font-weight:550;font-size:14px;cursor:pointer;color:var(--ink)}
+select{min-width:0;max-width:100%;border:1px solid #b6c6c8;border-radius:8px;padding:9px 28px 9px 12px;background:white}
+.switch{display:flex;gap:3px;border:1px solid #d5dfdc;background:#f4f7f5;border-radius:9px;padding:3px}
+button{border:none;background:none;border-radius:6px;padding:6px 12px}
+button[aria-pressed=true]{background:var(--ink);color:white}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #63a9ff}
+.result{display:grid;grid-template-columns:1fr 2.25fr;align-items:center;gap:28px;padding-block:24px}
+.stat{font-size:clamp(48px,5.6vw,78px);font-weight:680;letter-spacing:-.065em;line-height:1.14;color:var(--teal);font-variant-numeric:tabular-nums}
+.negative{color:var(--loss)}.explain,.caption{font-size:14px;color:var(--muted)}.explain{margin-top:5px}
+.bar{margin-top:14px}.bar:first-child{margin-top:0}.labels{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:14px;margin-bottom:6px}
+.labels strong{font-size:17px;white-space:nowrap;font-variant-numeric:tabular-nums}
+.track{background:#edf1f2;border-radius:5px;height:20px;overflow:hidden}.track i{display:block;background:var(--blue);height:100%;border-radius:5px}.trial i{background:var(--teal)}
+.minis{border-block:1px solid var(--line);display:grid;grid-template-columns:1fr 1fr 1fr;gap:20px;padding:15px 0;margin-bottom:15px}
+.minis b{display:block;font-size:21px;font-variant-numeric:tabular-nums}.minis span{color:var(--muted);font-size:13px}
+.cards{display:grid;gap:14px;grid-template-columns:repeat(3,1fr);margin:14px 0 30px}
+.card{border-radius:13px;background:#e6eeed;padding:20px;font-size:15px}.card.warn{background:#f8ecdf}.card small{display:block;margin-bottom:8px}.warn small{color:var(--loss)}
+code{font: .92em ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+table{width:100%;border-collapse:collapse;font-size:14px;font-variant-numeric:tabular-nums}
+td,th{padding:10px 6px;text-align:right;border-bottom:1px solid var(--line)}th:first-child,td:first-child{text-align:left}
+th{font-size:12px;color:var(--muted)}details{border-top:1px solid var(--line);margin-top:20px;padding-top:14px}
+summary{cursor:pointer;font-weight:600}pre{padding:15px;background:#162d38;color:#e3efea;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px}
+footer{padding:8px 0 40px;color:var(--muted);font-size:13px}a{color:var(--teal)}
+@media(max-width:680px){main,nav{padding-inline:16px}nav{font-size:12px}.hide{display:none}header{margin-top:24px}header p{font-size:16px}
+.sheet{padding:18px 15px}.result,.cards{grid-template-columns:1fr;gap:16px}.result{padding:15px 0}.minis{gap:9px}.minis b{font-size:17px}.minis span{font-size:12px}
+select{width:100%;font-size:14px}.options{gap:10px}td,th{padding:9px 3px}table{font-size:12px}.labels strong{font-size:15px}pre{font-size:11px}}
+@media print{body{background:white}.sheet,.card{break-inside:avoid}nav a,details,button{display:none}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style></head>
+<body><nav><div><span class="logo" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>THINMATMUL<span class="hide">LAB &nbsp; / &nbsp; CPU RESEARCH</span></div><div><a href="#evidence">Evidence</a><a href="#code">Code</a></div></nav>
+<main><header><span class="tag">Apple M6 &nbsp; / &nbsp; NumPy &nbsp; / &nbsp; 22 Dec 2026</span>
+<h1>Faster transpose copies on Mac</h1>
+<p>On this M6, a small NumPy change cut the time to copy a 768 × 768 FP32 transpose by <strong>72%</strong>. When one copy fed eight matrix products, total time fell by about <strong>40%</strong> against the fastest stock option.</p></header>
+<section class="sheet" aria-label="Interactive comparison">
+<div class="options"><select aria-label="Workload" id="case"></select><div class="switch" aria-label="Independent runs"><button id="run1" aria-pressed="true">Run 1</button><button id="run2" aria-pressed="false">Run 2</button></div></div>
+<div aria-live="polite">
+<div class="result"><div><div id="number" class="stat"></div><strong id="headline"></strong><p id="subtitle" class="explain"></p></div>
+<div><div class="bar"><div class="labels"><span id="base"></span><strong id="atime"></strong></div><div class="track"><i id="abar"></i></div></div>
+<div class="bar"><div class="labels"><span id="trial"></span><strong id="btime"></strong></div><div class="track trial"><i id="bbar"></i></div></div></div></div>
+<div class="minis"><div><span>Median time difference</span><b id="delta"></b></div><div><span>CPU time saved</span><b id="cpu"></b></div><div><span>p95 time saved</span><b id="tail"></b></div></div>
+<p class="caption" id="explain"></p></div>
+<noscript>Choose a browser with JavaScript enabled to switch cases. See the table below for the main results.</noscript>
+</section>
+<h2>Where it helps</h2>
+<div class="cards">
+<article class="card"><small>Existing code</small><h3>Already copying weights</h3>Code using <code>W.T.copy()</code> can benefit without an API change. <code>X @ W.T</code> alone continues to use a view.</article>
+<article class="card"><small>Reuse matters</small><h3>Finish one weight at a time</h3>Across 16 matrices, finishing eight products per matrix before switching saved about 40%. Interleaving all 16 showed no clear elapsed-time win over a view. Sequence p95 worsened 5.5–6.6%.</article>
+<article class="card warn"><small>Tradeoff</small><h3>Other work on the Mac</h3>In a copy-only workload the other process’s p95 interval increased by about 7%. It fell by 2–3% when each copy fed eight two-row products.</article>
+</div>
+<section class="sheet" id="evidence"><h2>Independent repetitions</h2>
+<p>On the newer NumPy checkout, the same change saved <strong>72.3%</strong> on the copy in both runs. Eight products including setup took <strong>37–39%</strong> less time than the best stock option. Choose “Newer main” above to see those measurements.</p>
+<p class="caption">Paired elapsed time saved against stock. Negative values mean slower. B2 and B8 mean two or eight input rows.</p>
+<table><thead><tr><th>Workload</th><th>Run 1</th><th>Run 2</th></tr></thead><tbody><tr><td>Transpose copy · 768 × 768</td><td>+72.0%</td><td>+72.4%</td></tr><tr><td>Eight products · B2 · best stock</td><td>+39.5%</td><td>+40.3%</td></tr><tr><td>Eight products · B8 · best stock</td><td>+40.3%</td><td>+40.5%</td></tr><tr><td>Eight products · B2 · same API</td><td>+51.0%</td><td>+51.0%</td></tr><tr><td>Eight products · B8 · same API</td><td>+50.5%</td><td>+50.0%</td></tr><tr><td>Newer main · transpose copy</td><td>+72.3%</td><td>+72.3%</td></tr><tr><td>Newer main · B2 · best stock</td><td>+38.4%</td><td>+39.0%</td></tr><tr><td>Newer main · B8 · best stock</td><td>+37.4%</td><td>+37.8%</td></tr><tr><td>16 weights · finish one at a time</td><td>+39.5%</td><td>+40.2%</td></tr><tr><td>16 weights · hold the copies</td><td>+23.9%</td><td>+25.2%</td></tr><tr><td>16 weights · rotate all 16</td><td>-1.7%</td><td>-1.9%</td></tr></tbody></table>
+<details open><summary>How the comparison works</summary>
+<p>Each run used five fresh seeds with two separately loaded workers per build. One worker timed a sample at a time. For each comparison, the slower candidate duplicate faced the faster control. Percentages use paired ratios. The bars show separate median times, so their ratio can differ slightly.</p>
+<p>The copy chart averages repeated operations. The eight-product chart includes preparation and release. Their p95 values refer to loop averages and complete sequences, respectively. Neither measures the latency of a single model request.</p>
+<p>One 16 GB Apple M6 running arm64 macOS and Apple Accelerate on CPU. Results do not establish an M1 speedup, GPU speedup or a change to an inference engine. The original timing source is NumPy <code>180e319f9a73</code>. Entries labeled “Newer main” use <code>6ee2b4eabb5a</code>.</p>
+</details></section>
+<section class="sheet" id="code"><h2>What changed</h2><p>In a separate diagnostic build, each of two 769-case grids took the optimized path 646 times. All 123 fallback controls in each grid stayed on the original path.</p><p>The patch uses Accelerate’s <code>vDSP_mtrans</code> for aligned, dense FP32 data copied between opposite memory orders. It checks the backend at build time and restricts both normalized axes to 64–4096. The numerical multiplication kernel stays unchanged.</p>
+<p><strong>91 added lines</strong> across four files. The copy path adds 26 lines, build detection 20, regression tests 29 and benchmarks 16.</p>
+<p>25,076 selected NumPy tests passed with Accelerate and 25,078 without BLAS. On the newer base, 25,081 and 25,083 passed respectively. These are selected suites. The exhaustive 2048² block check preserved all binary32 bit patterns in both directions. Switching an application from a view to a copy can still change multiplication rounding.</p>
+<details><summary>Inspect the measured NumPy patch</summary><pre>diff --git a/benchmarks/benchmarks/bench_core.py b/benchmarks/benchmarks/bench_core.py
+index beb16af..6e1dfa7 100644
+--- a/benchmarks/benchmarks/bench_core.py
++++ b/benchmarks/benchmarks/bench_core.py
+@@ -3,6 +3,22 @@
+ from .common import Benchmark
+&#32;
+&#32;
++class CopyOppositeOrder(Benchmark):
++    params = [[(32, 32), (65, 79), (768, 768), (768, 3072), (4096, 64)],
++              [&quot;C&quot;, &quot;F&quot;]]
++    param_names = [&quot;shape&quot;, &quot;order&quot;]
++
++    def setup(self, shape, order):
++        self.src = np.ones(shape, dtype=np.float32, order=order)
++        self.dst = np.empty_like(self.src, order=&quot;F&quot; if order == &quot;C&quot; else &quot;C&quot;)
++
++    def time_copyto(self, shape, order):
++        np.copyto(self.dst, self.src)
++
++    def time_copy(self, shape, order):
++        self.src.copy(order=&quot;F&quot; if order == &quot;C&quot; else &quot;C&quot;)
++
++
+ class IsSubDType(Benchmark):
+     params = [[np.dtype(&#x27;f8&#x27;), np.float64, np.floating]] * 2
+     param_names = [&#x27;arg1&#x27;, &#x27;arg2&#x27;]
+diff --git a/numpy/_core/src/multiarray/array_assign_array.c b/numpy/_core/src/multiarray/array_assign_array.c
+index d28b9bc..059a592 100644
+--- a/numpy/_core/src/multiarray/array_assign_array.c
++++ b/numpy/_core/src/multiarray/array_assign_array.c
+@@ -29,6 +29,10 @@
+&#32;
+ #include &quot;umathmodule.h&quot;
+&#32;
++#if defined(NPY_HAVE_VDSP_MTRANS) &amp;&amp; defined(__arm64__)
++    #include &lt;Accelerate/Accelerate.h&gt;
++#endif
++
+ #define NPY_ALIGNED_CASTING_FLAG 1
+&#32;
+ /*
+@@ -118,6 +122,28 @@ raw_array_assign_array(int ndim, npy_intp const *shape,
+         dst_strides_it[0] = -dst_strides_it[0];
+     }
+&#32;
++#if defined(NPY_HAVE_VDSP_MTRANS) &amp;&amp; defined(__arm64__)
++    /*
++     * Dense copies between opposite orders are transposes in memory.
++     * Raw iteration puts the fastest destination axis first and may
++     * have coalesced axes. The caller already handled overlap.
++     * Limit both axes to the measured range before computing strides.
++     */
++    if (ndim == 2 &amp;&amp; aligned &amp;&amp; !same_value_cast &amp;&amp; src_dtype == dst_dtype &amp;&amp;
++            src_dtype-&gt;type_num == NPY_FLOAT &amp;&amp; PyDataType_ISNOTSWAPPED(src_dtype) &amp;&amp;
++            sizeof(float) == 4 &amp;&amp; src_dtype-&gt;elsize == 4 &amp;&amp;
++            shape_it[0] &gt;= 64 &amp;&amp; shape_it[0] &lt;= 4096 &amp;&amp;
++            shape_it[1] &gt;= 64 &amp;&amp; shape_it[1] &lt;= 4096 &amp;&amp;
++            dst_strides_it[0] == 4 &amp;&amp; dst_strides_it[1] == 4 * shape_it[0] &amp;&amp;
++            src_strides_it[1] == 4 &amp;&amp; src_strides_it[0] == 4 * shape_it[1]) {
++        NPY_BEGIN_THREADS_THRESHOLDED(shape_it[0] * shape_it[1]);
++        vDSP_mtrans((const float *)src_data, 1, (float *)dst_data, 1,
++                    (vDSP_Length)shape_it[1], (vDSP_Length)shape_it[0]);
++        NPY_END_THREADS;
++        return 0;
++    }
++#endif
++
+     /* Get the function to do the casting */
+     NPY_cast_info cast_info;
+     NPY_ARRAYMETHOD_FLAGS method_flags;
+diff --git a/numpy/_core/tests/test_multiarray.py b/numpy/_core/tests/test_multiarray.py
+index ebc074e..31bc460 100644
+--- a/numpy/_core/tests/test_multiarray.py
++++ b/numpy/_core/tests/test_multiarray.py
+@@ -676,6 +676,35 @@ def test_array_signature(self, func):
+&#32;
+&#32;
+ class TestAssignment:
++    @pytest.mark.parametrize(&quot;order&quot;, [&quot;C&quot;, &quot;F&quot;])
++    @pytest.mark.parametrize(&quot;shape&quot;, [(63, 64), (64, 64), (65, 79)])
++    def test_float32_copy_opposite_order(self, order, shape):
++        # Include both signs of zero, a subnormal and distinct NaN payloads.
++        bits = np.arange(np.prod(shape), dtype=np.uint32).reshape(shape)
++        bits[0, :5] = [0, 0x80000000, 1, 0x7f800001, 0xffc12345]
++        src = bits.copy(order=order).view(np.float32)
++        src.flags.writeable = False
++        dst = np.empty_like(src, order=&quot;F&quot; if order == &quot;C&quot; else &quot;C&quot;)
++        with np.errstate(all=&quot;raise&quot;):
++            np.copyto(dst, src)
++        assert_array_equal(dst.view(np.uint32), bits)
++
++    def test_float32_copy_collapsed_axes(self):
++        src = np.arange(7 * 11 * 65, dtype=np.float32).reshape(7, 11, 65)
++        dst = np.empty((65, 77), dtype=np.float32).T.reshape(src.shape)
++        np.copyto(dst[::-1, ::-1], src[::-1, ::-1])
++        assert_array_equal(dst, src)
++        np.copyto(dst, -src, where=False)
++        assert_array_equal(dst, src)
++
++    def test_float32_copy_overlap_opposite_order(self):
++        raw = np.arange(65 * 79 + 1, dtype=np.uint32)
++        src = raw[:-1].reshape(65, 79).view(np.float32)
++        dst = raw[1:].reshape(79, 65).T.view(np.float32)
++        expected = src.view(np.uint32).copy()
++        np.copyto(dst, src)
++        assert_array_equal(dst.view(np.uint32), expected)
++
+     @pytest.mark.skipif(not HAS_REFCOUNT, reason=&quot;requires immediate finalization&quot;)
+     @pytest.mark.parametrize(&quot;dtype, assign&quot;, [
+         pytest.param(&quot;O&quot;, lambda a: a.__setitem__(0, None), id=&quot;setitem&quot;),
+diff --git a/numpy/meson.build b/numpy/meson.build
+index f9921f7..ef09b0b 100644
+--- a/numpy/meson.build
++++ b/numpy/meson.build
+@@ -157,6 +157,26 @@ endif
+ have_blas = blas.found()
+ if have_blas
+   _args_blas = [&#x27;-DHAVE_CBLAS&#x27;]  # note: used for C and C++ via `blas_dep` below
++  if (blas.name() == &#x27;accelerate&#x27; and host_machine.system() == &#x27;darwin&#x27; and
++      host_machine.cpu_family() == &#x27;aarch64&#x27;)
++    if cc.links(
++        &#x27;&#x27;&#x27;
++        #include &lt;Accelerate/Accelerate.h&gt;
++        #if !TARGET_OS_OSX
++        #error Requires macOS
++        #endif
++        int main(void) {
++            float a[4] = {0}, b[4];
++            vDSP_mtrans(a, 1, b, 1, 2, 2);
++            return 0;
++        }
++        &#x27;&#x27;&#x27;,
++        dependencies: blas,
++        name: &#x27;Accelerate vDSP_mtrans&#x27;
++    )
++      _args_blas += [&#x27;-DNPY_HAVE_VDSP_MTRANS&#x27;]
++    endif
++  endif
+   if use_ilp64
+     _args_blas += [&#x27;-DHAVE_BLAS_ILP64&#x27;]
+     if &#x27;openblas&#x27; in blas.name()
+</pre></details>
+</section>
+<footer>EXP-010 · Experimental code generated with OpenAI Codex · Results from one Apple M6<br>NumPy context is covered by the license below.<details><summary>NumPy license</summary><pre>Copyright (c) 2005-2026, NumPy Developers.
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are
+met:
+
+    * Redistributions of source code must retain the above copyright
+       notice, this list of conditions and the following disclaimer.
+
+    * Redistributions in binary form must reproduce the above
+       copyright notice, this list of conditions and the following
+       disclaimer in the documentation and/or other materials provided
+       with the distribution.
+
+    * Neither the name of the NumPy Developers nor the names of any
+       contributors may be used to endorse or promote products derived
+       from this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS
+&quot;AS IS&quot; AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT
+LIMITED TO, THE IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR
+A PARTICULAR PURPOSE ARE DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT
+OWNER OR CONTRIBUTORS BE LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL,
+SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT
+LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES; LOSS OF USE,
+DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
+THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+</pre></details></footer></main>
+<script>
+const data=[["Transpose copy · 768 × 768", "Stock NumPy", "Patched NumPy", "Same W.T.copy() call on both builds. A contiguous 768 × 768 float32 transpose occupies 2.25 MiB.", [[331.27229, 92.45386, 72.00419, 72.02073, 71.49793], [333.28718, 91.503, 72.39092, 72.39373, 71.94424]]], ["Eight products · B2 · best stock", "Best stock option", "Patched copy + products", "Includes one copy and eight distinct activations of 2 rows. Stock can choose the fastest direct or copied layout.", [[351.542, 211.4585, 39.50988, 39.56845, 35.5137], [352.271, 208.6665, 40.28475, 40.22713, 35.0275]]], ["Eight products · B8 · best stock", "Best stock option", "Patched copy + products", "Includes one copy and eight distinct activations of 8 rows. Stock can choose the fastest direct or copied layout.", [[353.8125, 211.9165, 40.25446, 40.05323, 36.17876], [354.2295, 213.562, 40.52129, 40.45919, 35.61604]]], ["Eight products · B2 · same API", "Stock copy + products", "Patched copy + products", "Includes one copy and eight distinct activations of 2 rows. Both builds perform the same explicit copy and eight products.", [[426.7085, 211.4585, 51.03583, 50.98436, 46.29791], [426.0625, 208.6665, 51.02177, 51.06133, 46.27096]]], ["Eight products · B8 · same API", "Stock copy + products", "Patched copy + products", "Includes one copy and eight distinct activations of 8 rows. Both builds perform the same explicit copy and eight products.", [[427.2915, 211.9165, 50.46472, 50.34885, 47.25703], [426.8125, 213.562, 50.02207, 49.83028, 46.42009]]], ["Newer main · transpose copy", "Stock on 6ee2b4e", "Patched on 6ee2b4e", "Same 768 × 768 FP32 W.T.copy() test and same patch on NumPy 6ee2b4eabb5a. The build, workers and seeds are fresh.", [[331.92261, 91.52825, 72.34449, 72.36926, 71.6335], [331.73957, 91.82736, 72.32296, 72.28106, 71.47473]]], ["Newer main · B2 · best stock", "Best stock on 6ee2b4e", "Patched on 6ee2b4e", "The best stock layout versus one copy and eight distinct 2-row products on the second NumPy revision. Includes setup and release.", [[341.083, 210.958, 38.43322, 38.29665, 34.00409], [337.104, 209.7495, 38.966, 38.92876, 36.43372]]], ["Newer main · B8 · best stock", "Best stock on 6ee2b4e", "Patched on 6ee2b4e", "The best stock layout versus one copy and eight distinct 8-row products on the second NumPy revision. Includes setup and release.", [[335.354, 212.7705, 37.37635, 38.02602, 34.32094], [337.8745, 211.479, 37.81937, 37.74698, 32.69635]]], ["16 weights · finish one at a time", "Best stock option", "Patched copy + products", "128 two-row products. Each copy is used eight times and released immediately.", [[5247.375, 3198.2915, 39.49949, 39.53293, 40.25837], [5332.3965, 3203.5415, 40.17896, 40.0316, 40.2399]]], ["16 weights · hold the copies", "Best stock option", "Patched copy + products", "128 two-row products. The worker retains all copies while finishing one weight at a time.", [[5481.521, 4104.7915, 23.86837, 24.0323, 22.46549], [5561.2295, 4109.2295, 25.16427, 25.14792, 22.54626]]], ["16 weights · rotate all 16", "Best stock option", "Patched copy + products", "128 two-row products. The worker retains all copies and alternates between matrices on each of eight passes. The small difference in elapsed time is within duplicate-run variation.", [[6094.5835, 6207.1665, -1.66099, -1.63308, -6.12977], [6106.25, 6225.333, -1.92128, -1.93494, -6.60781]]]];
+const by=id=>document.getElementById(id);
+let run=0;
+function pct(x){return (x>0?'+':'')+x.toFixed(1)+'%'}
+function draw(){
+ const [name,base,trial,description,pairs]=data[Number(by('case').value)];
+ const [a,b,g,cpu,tail]=pairs[run];
+ by('run1').setAttribute('aria-pressed',String(run===0));
+ by('run2').setAttribute('aria-pressed',String(run===1));
+ by('number').textContent=Math.abs(g).toFixed(1)+'%';by('number').className=g>=0?'stat':'stat negative';
+ by('headline').textContent=g>=0?'less elapsed time':'more elapsed time';
+ by('subtitle').textContent='Five seeds · run '+(run+1)+' of 2';
+ by('base').textContent='A · '+base;by('trial').textContent='B · '+trial;
+ const unit=Math.max(a,b)>2000?' ms':' µs';
+ const fmt=v=>unit===' ms'?(v/1000).toFixed(3)+unit:v.toFixed(1)+unit;
+ by('atime').textContent=fmt(a);by('btime').textContent=fmt(b);
+ by('abar').style.width=(100*a/Math.max(a,b))+'%';by('bbar').style.width=(100*b/Math.max(a,b))+'%';
+ by('delta').textContent=fmt(Math.abs(a-b))+(a>b?' less':' more');
+ by('cpu').textContent=pct(cpu);by('tail').textContent=pct(tail);
+ by('explain').textContent=description;
+}
+data.forEach((v,i)=>by('case').append(new Option(v[0],String(i))));
+by('case').onchange=draw;
+by('run1').onclick=()=>{run=0;draw()};
+by('run2').onclick=()=>{run=1;draw()};
+draw();
+</script></body></html>

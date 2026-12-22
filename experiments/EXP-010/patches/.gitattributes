@@ -1,0 +1,2 @@
+# A blank context line in a unified diff is exactly one ASCII space.
+*.patch -text whitespace=-blank-at-eol

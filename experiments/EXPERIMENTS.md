@@ -12,6 +12,7 @@ Phase 6 audited the records and repeated correctness checks.
 | [EXP-003](EXP-003/README.md) | Can MLX supply a GPU baseline? | PARK | Native Metal probe also found zero accessible devices |
 | [EXP-004](EXP-004/README.md) | Does four-row NEON packing make the circuit competitive? | REJECT competitive claim | Matched paired control and replication. Mechanism unconfirmed |
 | [EXP-005](EXP-005/README.md) | Does the CPU loss persist across processes and seeds? | Loss reproduced | Independent raw-data analysis and cycle resampling |
+| [EXP-010](EXP-010/README.md) | Can Accelerate reduce the cost of explicit NumPy FP32 order changes? | 72.3% less time for a 768² copy on one M6 at 6ee2b4e | Two revisions, repeat measurements and bit checks. Mechanism and cross-host replication open |
 | [POP-001](POP-001/README.md) | Can a change to the unpacked circuit pass both numerical gates? | Passed registered fixtures, failed at exponent 53 | Oracle suite and analytical identity |
 | [POP-002](POP-002/README.md) | Can exact shared products survive the full binary32 exponent range? | Passed tested cases | FP64 suite, analytical identity and independent integer dots |
 | [POP-003](POP-003/README.md) | Can small dense FP32 GPU projections retain low bits? | Passed with TF32 disabled and with the selected kernel | Compensated FP64 and exact single-product probes |

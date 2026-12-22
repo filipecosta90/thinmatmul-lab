@@ -41,3 +41,15 @@ Apple MIT notices. Retain the applicable copyright and permission notices
 when redistributing copies or substantial portions under the
 [MLX license](https://github.com/ml-explore/mlx/blob/v0.32.5/LICENSE).
 No Apple SDK files, framework binaries, MLX packages or model weights are bundled.
+
+## NumPy copy experiment
+
+[EXP-010](../experiments/EXP-010/README.md) includes two experimental
+patches against NumPy and an offline report containing the measured diff.
+NumPy source context is distributed under the
+[NumPy BSD 3-clause license](../experiments/EXP-010/patches/NUMPY-LICENSE.txt).
+The source revisions are
+[180e319f9a73](https://github.com/numpy/numpy/commit/180e319f9a7303df7e6217a99ce11673465ca7a5)
+and [6ee2b4eabb5a](https://github.com/numpy/numpy/commit/6ee2b4eabb5a56ffb1e702ddb5e48d3db7a9a988).
+The Accelerate call concerns ordinary data movement. It does not implement
+the paper’s thin matrix multiplication algorithm.

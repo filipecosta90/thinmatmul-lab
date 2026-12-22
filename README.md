@@ -21,6 +21,15 @@ intermediates and one FP32 rounding. It passed the registered accuracy checks
 and all 10,976 independent output comparisons per build. It remains a
 separate experiment with additional workspace and no speed claim.
 
+## NumPy copy study
+
+[EXP-010](experiments/EXP-010/README.md) measured a separate NumPy
+transpose-copy optimization on one Apple M6. A 768 × 768 FP32 copy took
+about 92 µs with the experimental patch and 332 µs with stock NumPy.
+The study covers explicit copies, including cases where keeping a view
+works better. Matrix multiplication and the earlier FP32 findings are
+unchanged. [Compare the two runs offline](experiments/EXP-010/AB.html).
+
 ## Start on the Mac
 Install Xcode command line tools if necessary (`xcode-select --install`).
 No Homebrew, Python, or third-party BLAS needed for the initial experiment.

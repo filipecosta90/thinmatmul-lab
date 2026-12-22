@@ -1,0 +1,101 @@
+diff --git a/numpy/_core/src/multiarray/array_assign_array.c b/numpy/_core/src/multiarray/array_assign_array.c
+index d28b9bc..9983f58 100644
+--- a/numpy/_core/src/multiarray/array_assign_array.c
++++ b/numpy/_core/src/multiarray/array_assign_array.c
+@@ -12,6 +12,7 @@
+ 
+ #define PY_SSIZE_T_CLEAN
+ #include <Python.h>
++#include <string.h>
+ 
+ #include "numpy/ndarraytypes.h"
+ #include "numpy/npy_math.h"
+@@ -29,6 +30,61 @@
+ 
+ #include "umathmodule.h"
+ 
++#if defined(__aarch64__) && defined(__ARM_NEON)
++#include <arm_neon.h>
++
++/* Disjoint dense buffers, rows and cols both in [64, 4096]. */
++/* Use byte copies for the loads and stores, including unaligned vectors. */
++static inline void
++transpose_4x4(char *dst, const char *src, npy_intp rows, npy_intp cols)
++{
++    uint32x4_t v[4];
++    for (int i = 0; i < 4; i++) {
++        memcpy(&v[i], src + 4 * i * cols, 16);
++    }
++    uint32x4x2_t ab = vtrnq_u32(v[0], v[1]);
++    uint32x4x2_t cd = vtrnq_u32(v[2], v[3]);
++    for (int j = 0; j < 2; j++) {
++        uint32x4_t lo = vcombine_u32(vget_low_u32(ab.val[j]), vget_low_u32(cd.val[j]));
++        uint32x4_t hi = vcombine_u32(vget_high_u32(ab.val[j]), vget_high_u32(cd.val[j]));
++        memcpy(dst + 4 * j * rows, &lo, 16);
++        memcpy(dst + 4 * (j + 2) * rows, &hi, 16);
++    }
++}
++
++static void
++transpose_copy_4(char *dst, const char *src, npy_intp rows, npy_intp cols)
++{
++    for (npy_intp i = 0; i < rows; i += 32) {
++        npy_intp i_end = i + 32 < rows ? i + 32 : rows;
++        for (npy_intp j = 0; j < cols; j += 32) {
++            npy_intp j_end = j + 32 < cols ? j + 32 : cols;
++            npy_intp c = j;
++            for (; c + 4 <= j_end; c += 4) {
++                npy_intp r = i;
++                for (; r + 4 <= i_end; r += 4) {
++                    transpose_4x4(dst + 4 * (c * rows + r),
++                                  src + 4 * (r * cols + c), rows, cols);
++                }
++                for (; r < i_end; r++) {
++                    for (npy_intp h = c; h < c + 4; h++) {
++                        memcpy(dst + 4 * (h * rows + r),
++                               src + 4 * (r * cols + h), 4);
++                    }
++                }
++            }
++            for (; c < j_end; c++) {
++                for (npy_intp r = i; r < i_end; r++) {
++                    memcpy(dst + 4 * (c * rows + r),
++                           src + 4 * (r * cols + c), 4);
++                }
++            }
++        }
++    }
++}
++
++#endif
++
+ #define NPY_ALIGNED_CASTING_FLAG 1
+ 
+ /*
+@@ -118,6 +174,26 @@ raw_array_assign_array(int ndim, npy_intp const *shape,
+         dst_strides_it[0] = -dst_strides_it[0];
+     }
+ 
++#if defined(__aarch64__) && defined(__ARM_NEON)
++    /*
++     * A dense copy between opposite orders is a transpose in memory.
++     * Raw iteration puts the fastest destination axis first. Higher
++     * dimensional overlap was handled by the caller before this point.
++     */
++    if (ndim == 2 && aligned && !same_value_cast && src_dtype == dst_dtype &&
++            src_dtype->type_num == NPY_FLOAT && PyDataType_ISNOTSWAPPED(src_dtype) &&
++            sizeof(float) == 4 && src_dtype->elsize == 4 &&
++            shape_it[0] >= 64 && shape_it[0] <= 4096 &&
++            shape_it[1] >= 64 && shape_it[1] <= 4096 &&
++            dst_strides_it[0] == 4 && dst_strides_it[1] == 4 * shape_it[0] &&
++            src_strides_it[1] == 4 && src_strides_it[0] == 4 * shape_it[1]) {
++        NPY_BEGIN_THREADS_THRESHOLDED(shape_it[0] * shape_it[1]);
++        transpose_copy_4(dst_data, src_data, shape_it[0], shape_it[1]);
++        NPY_END_THREADS;
++        return 0;
++    }
++#endif
++
+     /* Get the function to do the casting */
+     NPY_cast_info cast_info;
+     NPY_ARRAYMETHOD_FLAGS method_flags;
