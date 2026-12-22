@@ -139,6 +139,125 @@ JSON report. It refuses to overwrite a report and writes nothing on
 failure. [analyze.py](analyze.py) prints the headline table and
 evaluates P1 to P7.
 
-## Results
+## Results on the M1 (2026-12-22)
 
-Pending. Filled in after the M1 sweep. M6 results require the run above.
+Host: Apple M1, 4 performance and 4 efficiency cores, 16 GB, macOS 27.2.1,
+Apple clang 21.0.0. Sources at the hashes recorded in [m1.json](m1.json).
+**This was a shared development machine running on battery (under 25%
+charge) while other benchmarks took turns under a lock.** Treat every M1
+timing below as coarse. [analysis-m1.md](analysis-m1.md) is the unedited
+output of `analyze.py m1.json`.
+
+### Structural and numerical checks (P0 held)
+
+- **Compiles and declines.** The same binary that the M6 will run built
+  with no SME target flag and reported `feat_sme2: false`. All 17 SME2
+  variants declined on every row. In each of the 8 processes of the run
+  (forced fallback, untimed gate, 6 timed), 7,752 declined calls left
+  the sentinel output untouched and 1,888 variant checks passed.
+- **Fallback outputs.** Accelerate and NEON equaled the int64 products
+  exactly. Against the FP64 oracle the largest error was 2.5 × 10⁻⁷ of
+  Σ|x·w|, far inside the K × ε bound. Relative to |reference| the largest
+  error was 0.12, on an output that cancels to nearly zero. That figure
+  measures the conditioning of that output and includes Accelerate.
+  NEON matched its scalar `fmaf` model bit for bit in 228 of 228 checks.
+  Accelerate agreed on all exceptional-value classes.
+
+### The SME2 kernels under emulation
+
+No M1 can execute them. [emu-check.sh](emu-check.sh) builds the same
+sources for Linux arm64 and runs the gate under QEMU 11.1.4 user-mode
+emulation in a container ([log](emu-check.txt), clang 23.1.8, nine-shape
+grid plus the five remainder shapes, plain C in place of Accelerate):
+
+| Emulated CPU | SME2 selected | Variant checks | Scalar model mismatches |
+|---|---|---:|---:|
+| SME2, 512-bit streaming vectors | yes | 5,120 passed | 0 of 2,040 |
+| SME2, 256-bit streaming vectors | no, vector length | 1,024 passed, 4,080 declines without a store | 0 of 120 |
+| SME off | no, feature absent | 1,024 passed, 4,080 declines without a store | 0 of 120 |
+
+So `mopa_t2`, `mopa_pk` and `fmla_za` compute the right values at every
+split and B, bit-identical to their scalar order models, on an emulator.
+**This is not Apple hardware and says nothing about speed.** The log was
+taken at commit `c299657`. The only later change to `kernels.h` is a
+barrier in the `dot256` timing probe, which the gate does not call.
+`exp006_ref` needs Apple headers and was not emulated. EXP-006 ran it on
+an M6.
+
+### NEON alone against Accelerate on the M1 (P0b held)
+
+Five default-threading processes, 15 interleaved rounds each. Positive
+change is slower. Squares with reused inputs:
+
+| X @ W.T | Accelerate µs | NEON µs | Paired median change | Floor | Verdict |
+|---|---:|---:|---:|---:|---|
+| 1×768 @ 768×768 | 13.74 (sgemv) | 54.83 | +298.3% | 15.8% | slower |
+| 2×768 @ 768×768 | 27.54 (sgemv) | 56.28 | +104.3% | 19.4% | slower |
+| 4×768 @ 768×768 | 50.53 (sgemm) | 81.37 | +60.8% | 30.7% | slower |
+| 8×768 @ 768×768 | 50.49 (sgemm) | 142.31 | +181.9% | 35.1% | slower |
+| 1×2048 @ 2048×2048 | 346.03 (sgemm) | 403.50 | +16.8% | 15.7% | slower |
+| 2×2048 @ 2048×2048 | 715.38 (sgemv) | 457.75 | −35.1% | 15.4% | faster |
+| 4×2048 @ 2048×2048 | 774.48 (sgemm) | 647.74 | −16.5% | 43.8% | within noise |
+| 8×2048 @ 2048×2048 | 786.94 (sgemm) | 1035.42 | +31.4% | 95.1% | within noise |
+| 1×4096 @ 4096×4096 | 1900.75 (sgemm) | 2147.38 | +12.1% | 27.4% | within noise |
+| 2×4096 @ 4096×4096 | 3848.88 (sgemv) | 2488.54 | −35.6% | 16.5% | faster |
+| 4×4096 @ 4096×4096 | 4254.71 (sgemm) | 3495.58 | −17.8% | 14.4% | faster |
+| 8×4096 @ 4096×4096 | 4283.83 (sgemm) | 5312.54 | +25.2% | 18.1% | slower |
+
+- Over all 144 reused rows NEON was faster on 5, within noise on 24 and
+  slower on 115. **P0b held: 3% of rows pass, under the 10% falsifier.**
+  Up to K = N = 1024 Accelerate is 1.4 to 4.4 times faster than NEON.
+- **The noise floor is poor.** Across rows the floor has quartiles 8.8%,
+  14.8% and 30.1%, maximum 241%. The in-process A/A slot stayed under
+  2.5% on every square, so the spread is between processes: battery
+  state and neighbors, not the interleaving.
+- The five passing rows all have W of 16 MB or more (the M1 performance
+  L2 is 12 MB) and B of 2 or 4. There Accelerate takes about twice its
+  B = 1 time while NEON reads W once for all rows. That reading is a
+  hypothesis. No profile or counter data supports it yet.
+- An earlier complete run of the same kernels, before the `dot256` probe
+  fix, gave 10 faster, 11 within noise and 123 slower with a median floor
+  of 7.8%. It is not the reported run because the binary changed.
+- The single-threaded Accelerate control changed no conclusion: on the
+  M1, Accelerate used one CPU per wall second at these sizes either way.
+
+## Verdict
+
+**PARK.** Nothing here supports promoting or rejecting any SME2 design
+choice, because no SME2 timing exists. What is established:
+
+1. The harness, runner and analysis are ready and self-checking. Decline
+   is safe on a machine without SME2.
+2. The three SME2 formulations are arithmetically correct under
+   emulation at 512 bits, and decline at other vector lengths.
+3. On the M1, generalized NEON is **rejected** as a general replacement
+   for Accelerate. A narrow large-W, B = 2 or 4 region is worth a
+   controlled follow-up.
+
+### Missing evidence and limits
+
+- Every M6 number: P1 to P7 are untested.
+- `mopa_t2` is not instruction-identical to EXP-006 at B = 2. It loads X
+  from a transposed scratch. `exp006_ref` is the unchanged kernel, so
+  the pair measures that difference.
+- NEON tile sizes for B = 4 and 8, the `fmla_za` group count and the
+  absence of prefetch in the SME2 loops were chosen without any M6
+  feedback. A loss on the M6 may reflect tuning, not the formulation.
+- Rotating inputs cover only two squares, with eight sets of X and W.
+- QEMU validates semantics only. Apple's SME2 implementation could
+  still differ in NaN payloads or flags, which the gate does not compare.
+- Expected M6 wall time is roughly 20 minutes, extrapolated from 35 s
+  per process on the M1 with 4 of 21 variants live. It was not measured.
+
+### Next experiments
+
+- **M6, first:** run [run-m6.sh](run-m6.sh), then `analyze.py`. Keep the
+  JSON, including failures. If P2 is falsified, replace the mixed kernel
+  by the single faster one and repeat EXP-006's NumPy replication.
+- **M6, second:** for whichever formulation wins, sample the benchmark
+  process with a permitted profiler to test the B/16 lane-utilization
+  mechanism, and tune tile, group count and prefetch on a held-out seed.
+- **M1:** rerun the large-W rows (W ≥ 16 MB, B = 2 and 4, plus rotating
+  768) on mains power with the machine idle, at least five processes,
+  and add a counter or profile comparison of passes over W. Until then
+  the M1 gain stays a hypothesis.
