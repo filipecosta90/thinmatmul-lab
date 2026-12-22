@@ -8,7 +8,8 @@
 #define EXP007_THIN_NEON_H
 #include <stddef.h>
 
-/* Kernel variants, for the tuning pilot. 0 is the registered default. */
+/* Software prefetch policies, compared by the tuning pilot: none, next row
+ * block, and next row block capped at 1 KB or 4 KB ahead. */
 enum { E7_VARIANTS = 4 };
 const char *e7_variant_name(int variant);
 

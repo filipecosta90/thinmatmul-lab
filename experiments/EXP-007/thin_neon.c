@@ -19,13 +19,16 @@
 
 #define INLINE static inline __attribute__((always_inline))
 
-/* pf: prefetch the same column of the next row block, once per 128-byte
- * line (32 floats). Every k step used here divides 32. */
+/* pf: software prefetch distance cap in floats, 0 for none. Each row stream
+ * prefetches min(pf, R * ldw) ahead, once per 128-byte line (32 floats; every
+ * k step used here divides 32). With short rows that is the same column of
+ * the next row block. With long rows it is a fixed distance down the row. */
 #define E7_KERNEL(NAME, B, R, U)                                              \
     INLINE void NAME(size_t n, size_t k, const float *restrict x, size_t ldx, \
                      const float *restrict w, size_t ldw, float *restrict y,  \
-                     size_t ldy, const int pf)                                \
+                     size_t ldy, const size_t pf)                             \
     {                                                                         \
+        const size_t ahead = R * ldw < pf ? R * ldw : pf;                     \
         for (size_t i = 0; i < n; i += R) {                                   \
             const float *wr = w + i * ldw;                                    \
             float32x4_t acc[U][R][B];                                         \
@@ -37,7 +40,7 @@
             for (; h + 4 * U <= k; h += 4 * U) {                              \
                 if (pf && (h & 31) == 0)                                      \
                     for (int r = 0; r < R; r++)                               \
-                        __builtin_prefetch(wr + (R + r) * ldw + h, 0, 3);     \
+                        __builtin_prefetch(wr + r * ldw + h + ahead, 0, 3);   \
                 for (int u = 0; u < U; u++) {                                 \
                     float32x4_t xv[B];                                        \
                     for (int b = 0; b < B; b++)                               \
@@ -77,53 +80,47 @@
         }                                                                     \
     }
 
-/* E7_SHAPE makes one entry for B rows of X: whole blocks of R rows of W
+/* E7_SHAPE makes the entries for B rows of X: whole blocks of R rows of W
  * with unroll U, then the last n % R rows one at a time with unroll U1. */
 #define E7_SHAPE(NAME, B, R, U, U1)                                           \
     E7_KERNEL(NAME##_block, B, R, U)                                          \
     E7_KERNEL(NAME##_row, B, 1, U1)                                           \
     INLINE void NAME(size_t n, size_t k, const float *restrict x, size_t ldx, \
                      const float *restrict w, size_t ldw, float *restrict y,  \
-                     size_t ldy, const int pf)                                \
+                     size_t ldy, const size_t pf)                             \
     {                                                                         \
         size_t whole = n - n % R;                                             \
         NAME##_block(whole, k, x, ldx, w, ldw, y, ldy, pf);                   \
         NAME##_row(n - whole, k, x, ldx, w + whole * ldw, ldw, y + whole,     \
                    ldy, 0);                                                   \
     }                                                                         \
-    static void NAME##_plain(size_t n, size_t k, const float *x, size_t ldx,  \
-                             const float *w, size_t ldw, float *y, size_t ldy)\
+    E7_POLICY(NAME, 0, 0)                                                     \
+    E7_POLICY(NAME, 1, SIZE_MAX)                                              \
+    E7_POLICY(NAME, 2, 256)                                                   \
+    E7_POLICY(NAME, 3, 1024)
+#define E7_POLICY(NAME, ID, PF)                                               \
+    static void NAME##_##ID(size_t n, size_t k, const float *x, size_t ldx,   \
+                            const float *w, size_t ldw, float *y, size_t ldy) \
     {                                                                         \
-        NAME(n, k, x, ldx, w, ldw, y, ldy, 0);                                \
-    }                                                                         \
-    static void NAME##_pf(size_t n, size_t k, const float *x, size_t ldx,     \
-                          const float *w, size_t ldw, float *y, size_t ldy)   \
-    {                                                                         \
-        NAME(n, k, x, ldx, w, ldw, y, ldy, 1);                                \
+        NAME(n, k, x, ldx, w, ldw, y, ldy, PF);                               \
     }
 
-/* Shape A: four rows of W where registers allow. */
-E7_SHAPE(a1, 1, 4, 4, 4)
-E7_SHAPE(a2, 2, 4, 2, 4)
-E7_SHAPE(a4, 4, 4, 1, 4)
-E7_SHAPE(a8, 8, 2, 1, 2)
-/* Shape B: the other split of the same 16 chains. */
-E7_SHAPE(b1, 1, 8, 2, 4)
-E7_SHAPE(b2, 2, 8, 1, 4)
-E7_SHAPE(b4, 4, 2, 2, 4)
-E7_SHAPE(b8, 8, 1, 2, 2)
+E7_SHAPE(g1, 1, 4, 4, 4)
+E7_SHAPE(g2, 2, 4, 2, 4)
+E7_SHAPE(g4, 4, 4, 1, 4)
+E7_SHAPE(g8, 8, 2, 1, 2)
 
 typedef void kernel_fn(size_t, size_t, const float *, size_t, const float *,
                        size_t, float *, size_t);
-/* Index by variant, then log2 of the group of X rows. */
+/* Index by variant (prefetch policy), then log2 of the group of X rows. */
 static kernel_fn *const kernels[E7_VARIANTS][4] = {
-    {a1_plain, a2_plain, a4_plain, a8_plain},
-    {a1_pf, a2_pf, a4_pf, a8_pf},
-    {b1_plain, b2_plain, b4_plain, b8_plain},
-    {b1_pf, b2_pf, b4_pf, b8_pf},
+    {g1_0, g2_0, g4_0, g8_0},
+    {g1_1, g2_1, g4_1, g8_1},
+    {g1_2, g2_2, g4_2, g8_2},
+    {g1_3, g2_3, g4_3, g8_3},
 };
 static const char *const variant_names[E7_VARIANTS] = {
-    "r4", "r4_prefetch", "alt", "alt_prefetch"};
+    "plain", "prefetch_block", "prefetch_1k", "prefetch_4k"};
 
 const char *e7_variant_name(int variant)
 {

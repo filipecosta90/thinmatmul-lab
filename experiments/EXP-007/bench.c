@@ -445,7 +445,7 @@ int main(int argc, char **argv)
     if (variant < 0 || variant >= E7_VARIANTS || budget_ms <= 0) return 2;
     e7_pool_start(0);
     printf("mode,B,K,N,backend,calls_per_sample,trials,median_us,min_us,p90_us,max_normalized_error,max_relative_error,%s\n",
-           tune ? "paired_vs_r4" : "paired_vs_sgemv_rows,paired_vs_sgemm,paired_vs_sgemm_nb");
+           tune ? "paired_vs_plain" : "paired_vs_sgemv_rows,paired_vs_sgemm,paired_vs_sgemm_nb");
     for (size_t bi = 0; bi < nb; bi++)
         for (size_t ki = 0; ki < nk; ki++)
             for (size_t ni = 0; ni < nn; ni++)

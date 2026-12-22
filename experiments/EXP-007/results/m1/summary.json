@@ -1,0 +1,122 @@
+{
+ "warm/neon_st/B1": {
+  "WIN": 0,
+  "TIE": 12,
+  "LOSS": 24
+ },
+ "warm/neon_mt_hot/B1": {
+  "WIN": 14,
+  "TIE": 22,
+  "LOSS": 0
+ },
+ "warm/neon_mt_cold/B1": {
+  "WIN": 5,
+  "TIE": 11,
+  "LOSS": 20
+ },
+ "warm/neon_st/B2": {
+  "WIN": 6,
+  "TIE": 9,
+  "LOSS": 21
+ },
+ "warm/neon_mt_hot/B2": {
+  "WIN": 32,
+  "TIE": 4,
+  "LOSS": 0
+ },
+ "warm/neon_mt_cold/B2": {
+  "WIN": 17,
+  "TIE": 16,
+  "LOSS": 3
+ },
+ "warm/neon_st/B4": {
+  "WIN": 5,
+  "TIE": 26,
+  "LOSS": 5
+ },
+ "warm/neon_mt_hot/B4": {
+  "WIN": 34,
+  "TIE": 2,
+  "LOSS": 0
+ },
+ "warm/neon_mt_cold/B4": {
+  "WIN": 28,
+  "TIE": 6,
+  "LOSS": 2
+ },
+ "warm/neon_st/B8": {
+  "WIN": 0,
+  "TIE": 3,
+  "LOSS": 33
+ },
+ "warm/neon_mt_hot/B8": {
+  "WIN": 33,
+  "TIE": 3,
+  "LOSS": 0
+ },
+ "warm/neon_mt_cold/B8": {
+  "WIN": 15,
+  "TIE": 13,
+  "LOSS": 8
+ },
+ "cold/neon_st/B1": {
+  "WIN": 17,
+  "TIE": 5,
+  "LOSS": 14
+ },
+ "cold/neon_mt_hot/B1": {
+  "WIN": 31,
+  "TIE": 5,
+  "LOSS": 0
+ },
+ "cold/neon_mt_cold/B1": {
+  "WIN": 24,
+  "TIE": 6,
+  "LOSS": 6
+ },
+ "cold/neon_st/B2": {
+  "WIN": 30,
+  "TIE": 1,
+  "LOSS": 5
+ },
+ "cold/neon_mt_hot/B2": {
+  "WIN": 36,
+  "TIE": 0,
+  "LOSS": 0
+ },
+ "cold/neon_mt_cold/B2": {
+  "WIN": 31,
+  "TIE": 1,
+  "LOSS": 4
+ },
+ "cold/neon_st/B4": {
+  "WIN": 32,
+  "TIE": 0,
+  "LOSS": 4
+ },
+ "cold/neon_mt_hot/B4": {
+  "WIN": 36,
+  "TIE": 0,
+  "LOSS": 0
+ },
+ "cold/neon_mt_cold/B4": {
+  "WIN": 34,
+  "TIE": 1,
+  "LOSS": 1
+ },
+ "cold/neon_st/B8": {
+  "WIN": 10,
+  "TIE": 11,
+  "LOSS": 15
+ },
+ "cold/neon_mt_hot/B8": {
+  "WIN": 36,
+  "TIE": 0,
+  "LOSS": 0
+ },
+ "cold/neon_mt_cold/B8": {
+  "WIN": 35,
+  "TIE": 0,
+  "LOSS": 1
+ }
+}

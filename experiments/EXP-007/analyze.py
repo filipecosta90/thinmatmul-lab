@@ -95,6 +95,29 @@ def grid(rows, mode, cand):
             print(f"| {k} | " + " | ".join(cells) + " |")
 
 
+def fit(points):
+    """Ordinary least squares t = a + c * N * K. Returns (a in us, c in ps per element)."""
+    xs = [p[0] for p in points]
+    ys = [p[1] for p in points]
+    mx, my = statistics.mean(xs), statistics.mean(ys)
+    slope = sum((x - mx) * (y - my) for x, y in points) / sum((x - mx) ** 2 for x in xs)
+    return my - slope * mx, slope * 1e6
+
+
+def intercepts(rows):
+    print("\n### Fixed cost per call: t = a + c·N·K over warm shapes with N·K ≤ 1024²\n")
+    print("| B | reference a (us) | neon_st a (us) | difference (us) | reference c (ps) | neon_st c (ps) |")
+    print("|---|---|---|---|---|---|")
+    for b in sorted({r["B"] for r in rows}):
+        use = [r for r in rows if r["mode"] == "warm" and r["B"] == b and
+               r["candidate"] == "neon_st" and r["N"] * r["K"] <= 1024 * 1024]
+        if len(use) < 3:
+            continue
+        ra, rc = fit([(r["N"] * r["K"], r["baseline_us"]) for r in use])
+        ca, cc = fit([(r["N"] * r["K"], r["candidate_us"]) for r in use])
+        print(f"| {b} | {ra:.2f} | {ca:.2f} | {ra - ca:+.2f} | {rc:.2f} | {cc:.2f} |")
+
+
 def main():
     out = sys.argv[1]
     rows = analyze(out, "warm") + analyze(out, "cold")
@@ -119,6 +142,7 @@ def main():
             if any(r["mode"] == mode for r in rows):
                 table(rows, mode, cand)
                 grid(rows, mode, cand)
+    intercepts(rows)
     print("\nWorst candidate max_normalized_error:",
           max(r["max_normalized_error"] for r in rows))
     with open(os.path.join(out, "summary.json"), "w") as handle:

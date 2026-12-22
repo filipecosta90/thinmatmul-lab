@@ -1,0 +1,15 @@
+{
+ "cpu": "Apple M1",
+ "performance_cores": "4",
+ "efficiency_cores": "4",
+ "l1d_bytes": "131072",
+ "l2_bytes": "12582912",
+ "memory_bytes": "17179869184",
+ "sme2": "0",
+ "macos": "27.2.1",
+ "compiler": "Apple clang version 21.0.0 (clang-2100.4.1.1)",
+ "variant": 0,
+ "runs": 5,
+ "budget_ms": 150,
+ "veclib_maximum_threads": "unset"
+}
