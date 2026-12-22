@@ -455,6 +455,8 @@ __attribute__((noinline)) static float
 e9_dot256(const float *a, const float *b)
 {
     float32x4_t s0 = vdupq_n_f32(0), s1 = s0, s2 = s0, s3 = s0;
+    /* Keep the call from being hoisted out of the timing loop. */
+    __asm__ volatile("" : : "r"(a), "r"(b) : "memory");
     for (int i = 0; i < 256; i += 16) {
         s0 = vfmaq_f32(s0, vld1q_f32(a + i), vld1q_f32(b + i));
         s1 = vfmaq_f32(s1, vld1q_f32(a + i + 4), vld1q_f32(b + i + 4));

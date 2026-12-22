@@ -2,6 +2,7 @@
 """Turn an EXP-009 report into the headline table and prediction checks.
 
     python3 analyze.py REPORT.json [--all]
+    python3 analyze.py REPORT.json --compact SMALLER.json
 
 Standard library only. Prints Markdown. Negative change means faster.
 
@@ -211,17 +212,15 @@ def predictions(rows, iso, selected):
         table(("ID", "state", "evidence"), out)
         return
     squares = [k for k in (768, 1024, 2048, 4096) if (k, k, 1) in reused]
+    row = reused[(768, 768, 2)]
 
-    row = reused.get((768, 768, 2))
-    if row and "exp006_ref" in row.variants:
+    def p1():
         d, f = row.change("exp006_ref"), row.floor()
         state = "held" if d <= -15 and -d > f else (
             "falsified" if d > -10 or -d <= f else "inconclusive")
         say("P1", state, f"exp006_ref change {d:+.1f}%, floor {f:.1f}%.")
-    else:
-        say("P1", "not testable", "exp006_ref did not run at 768, B=2.")
 
-    if row:
+    def p2():
         t = {f8: row.us(row.named("mopa_t2", f8)) for f8 in (1, 2, 3, 4, 8)}
         t[0] = row.us("neon")
         inner = min(t[f8] for f8 in (1, 2, 3, 4))
@@ -232,57 +231,60 @@ def predictions(rows, iso, selected):
             f"endpoint, floor {f:.1f}%. Share 0: {t[0]:.2f} µs, "
             f"share 1: {t[8]:.2f} µs, best interior: {inner:.2f} µs.")
 
-    def best_share(row):
-        names = row.candidates(("neon", "mopa_t2", "fmla_za"))
-        return row.meta[min(names, key=row.us)][1]
+    def best_share(r):
+        names = r.candidates(("neon", "mopa_t2", "fmla_za"))
+        return r.meta[min(names, key=r.us)][1]
 
-    shares = {b: med(best_share(reused[(k, k, b)]) for k in squares)
-              for b in (1, 2, 4, 8)}
-    mono = all(shares[a] <= shares[b] for a, b in ((1, 2), (2, 4), (4, 8)))
-    gains8 = [100.0 * (1 - reused[(k, k, 8)].us(reused[(k, k, 8)].named(
-        "mopa_t2", 8)) / reused[(k, k, 8)].us("neon")) for k in squares]
-    b1 = sum(1 for k in (256, 512, 768, 1024, 2048, 4096) if (k, k, 1) in reused
-             and reused[(k, k, 1)].verdict(reused[(k, k, 1)].best(DROP_IN)) == "faster")
-    state = "held" if mono and min(gains8) >= 25 and b1 <= 1 else (
-        "falsified" if not mono or min(gains8) < 10 or b1 >= 3 else "inconclusive")
-    say("P3", state, "median best share in eighths by B: "
-        + ", ".join(f"B={b}: {shares[b]:g}" for b in shares)
-        + f". B=8 mopa_t2 share 1 against NEON: "
-        + ", ".join(f"{g:+.0f}%" for g in gains8)
-        + f" faster. B=1 squares passing: {b1}.")
+    def p3():
+        shares = {b: med(best_share(reused[(k, k, b)]) for k in squares)
+                  for b in (1, 2, 4, 8)}
+        mono = all(shares[a] <= shares[b] for a, b in ((1, 2), (2, 4), (4, 8)))
+        gains8 = [100.0 * (1 - reused[(k, k, 8)].us(reused[(k, k, 8)].named(
+            "mopa_t2", 8)) / reused[(k, k, 8)].us("neon")) for k in squares]
+        b1 = [reused[(k, k, 1)] for k in (256, 512, 768, 1024, 2048, 4096)
+              if (k, k, 1) in reused]
+        b1 = sum(1 for r in b1 if r.verdict(r.best(DROP_IN)) == "faster")
+        state = "held" if mono and min(gains8) >= 25 and b1 <= 1 else (
+            "falsified" if not mono or min(gains8) < 10 or b1 >= 3
+            else "inconclusive")
+        say("P3", state, "median best share in eighths by B: "
+            + ", ".join(f"B={b}: {shares[b]:g}" for b in shares)
+            + ". B=8 mopa_t2 share 1 against NEON: "
+            + ", ".join(f"{g:+.0f}%" for g in gains8)
+            + f" faster. B=1 squares passing: {b1}.")
 
     def ratio(family, k, b):
-        row = reused[(k, k, b)]
-        return 100.0 * (1 - row.us(row.named(family, 8)) /
-                        row.us(row.named("mopa_t2", 8)))
+        r = reused[(k, k, b)]
+        return 100.0 * (1 - r.us(r.named(family, 8)) /
+                        r.us(r.named("mopa_t2", 8)))
 
-    pk = [ratio("mopa_pk", k, b) for k in squares for b in (1, 2, 4, 8)]
-    lo = med(ratio("fmla_za", k, b) for k in squares for b in (1, 2))
-    hi = med(ratio("fmla_za", k, 8) for k in squares)
-    state = "held" if min(pk) >= 15 and lo > 0 and hi < 0 else (
-        "falsified" if med(pk) < 5 or (lo < 0 and hi > 0) else "inconclusive")
-    say("P4", state, f"mopa_pk against mopa_t2 at share 1: minimum "
-        f"{min(pk):+.0f}%, median {med(pk):+.0f}% faster. fmla_za against "
-        f"mopa_t2: {lo:+.0f}% at B<=2, {hi:+.0f}% at B=8.")
+    def p4():
+        pk = [ratio("mopa_pk", k, b) for k in squares for b in (1, 2, 4, 8)]
+        lo = med(ratio("fmla_za", k, b) for k in squares for b in (1, 2))
+        hi = med(ratio("fmla_za", k, 8) for k in squares)
+        state = "held" if min(pk) >= 15 and lo > 0 and hi < 0 else (
+            "falsified" if med(pk) < 5 or (lo < 0 and hi > 0)
+            else "inconclusive")
+        say("P4", state, f"mopa_pk against mopa_t2 at share 1: minimum "
+            f"{min(pk):+.0f}%, median {med(pk):+.0f}% faster. fmla_za "
+            f"against mopa_t2: {lo:+.0f}% at B<=2, {hi:+.0f}% at B=8.")
 
-    if (4096, 4096, 1) in reused:
+    def p5():
         pairs = [(reused[(768, 768, b)], reused[(4096, 4096, b)])
                  for b in (1, 2, 4, 8)]
         d = [(a.change(a.best(DROP_IN)), z.change(z.best(DROP_IN)))
              for a, z in pairs]
-        cpu = reused[(4096, 4096, 8)].cpu(reused[(4096, 4096, 8)].baseline())
+        last = reused[(4096, 4096, 8)]
         held = all(z > a and z > -10 for a, z in d)
         say("P5", "held" if held else "falsified",
             "best drop-in change at 768 then 4096 by B: "
             + ", ".join(f"{a:+.1f}% / {z:+.1f}%" for a, z in d)
-            + f". Accelerate CPU per wall at 4096, B=8: {cpu:.2f}.")
-    else:
-        say("P5", "not testable", "4096 is not in this grid.")
+            + f". Accelerate CPU per wall at 4096, B=8: "
+            f"{last.cpu(last.baseline()):.2f}.")
 
-    if "sm_za_entry_exit" in iso:
+    def p6():
         cost = iso["sm_za_entry_exit"] - iso["plain_call"]
-        worst = max(r.change("neon_after_sm", r.baseline()) -
-                    r.change("neon") - r.floor()
+        worst = max(r.change("neon_after_sm") - r.change("neon") - r.floor()
                     for key, r in reused.items() if key[0] == key[1])
         state = "held" if cost < 1000 and worst <= 1 else (
             "falsified" if cost > 2000 or worst > 2 else "inconclusive")
@@ -290,21 +292,43 @@ def predictions(rows, iso, selected):
             f"call. Worst NEON slowdown after streaming exit, beyond the "
             f"floor: {worst:+.1f} points.")
 
-    rot = rows.get((768, 768, 2, "rotating"))
-    if rot and row:
+    def p7():
+        rot = rows[(768, 768, 2, "rotating")]
         a, z = row.change(row.best(DROP_IN)), rot.change(rot.best(DROP_IN))
         say("P7", "held" if z > a else (
             "falsified" if a - z > rot.floor() else "inconclusive"),
             f"best drop-in change reused {a:+.1f}%, rotating {z:+.1f}%, "
             f"rotating floor {rot.floor():.1f}%.")
+
+    for index, check in enumerate((p1, p2, p3, p4, p5, p6, p7), 1):
+        try:
+            check()
+        except (KeyError, ValueError, statistics.StatisticsError):
+            say(f"P{index}", "not testable",
+                "a required shape or variant is missing from this report.")
     table(("ID", "state", "evidence"), out)
 
 
 def main():
     args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if len(args) != 1:
+    if len(args) != 1 + ("--compact" in sys.argv):
         sys.exit(__doc__)
     report, runs, groups = load(args[0])
+    if "--compact" in sys.argv:
+        # Same report without the per-round samples and without the
+        # stubs of declined variants. This script reads neither, so the
+        # compact file reproduces every table. Each run's gate still
+        # counts the declines.
+        report["compact"] = True
+        for run in runs:
+            for row in run["rows"]:
+                row["variants"] = [v for v in row["variants"] if v["ran"]]
+                for variant in row["variants"]:
+                    variant.pop("samples_ns", None)
+        with open(args[1], "x") as handle:
+            json.dump(report, handle, separators=(",", ":"))
+            handle.write("\n")
+        return
     rows = groups["default"]
     if not rows:
         sys.exit("The report has no timed default-threading process.")
@@ -312,8 +336,8 @@ def main():
     selected = all(r["sme2_kernels_selected"] for r in runs)
     processes = len(next(iter(rows.values())).variants["acc_sgemm"])
     print(f"## EXP-009 on {host['cpu']}, macOS {host['macos']}\n")
-    print(f"- SME2 kernels selected: **{'yes' if selected else 'no'}** "
-          f"({runs[0]['decline_reason']}).")
+    print(f"- SME2 kernels selected: **{'yes' if selected else 'no'}**"
+          + ("." if selected else f" ({runs[0]['decline_reason']})."))
     print(f"- Correctness gate passed in all {len(runs)} processes. Per "
           f"process: {gate['variant_checks']} variant checks, "
           f"{gate['declined_without_store']} declines without a store, "
